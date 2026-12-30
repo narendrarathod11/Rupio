@@ -546,7 +546,7 @@ body:not(.rupio-ready) .profile-dock-meta {
 
 .auth-split-image--login,
 .auth-split-image--register {
-    background-image: url('/media/logo/login.jpeg');
+    background-image: url('../images/login-background.jpeg');
     background-color: #1b1b1b;
     background-position: center;
     background-repeat: no-repeat;

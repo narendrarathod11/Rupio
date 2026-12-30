@@ -64,6 +64,9 @@ IS_VERCEL_DEPLOYMENT = (
     os.environ.get('VERCEL', '').lower() in {'1', 'true', 'yes', 'on'}
     or os.environ.get('VERCEL_ENV', '').lower() in {'production', 'preview'}
 )
+IS_VERCEL_PRODUCTION_DEPLOYMENT = os.environ.get('VERCEL_ENV', '').lower() in {
+    'production', 'preview'
+}
 DEBUG = not IS_VERCEL_DEPLOYMENT and os.environ.get(
     'DJANGO_DEBUG', 'true'
 ).lower() in {'1', 'true', 'yes', 'on'}
@@ -94,6 +97,27 @@ for variable_name in VERCEL_HOST_VARIABLES:
     if deployment_origin and deployment_origin not in CSRF_TRUSTED_ORIGINS:
         CSRF_TRUSTED_ORIGINS.append(deployment_origin)
 
+SUPABASE_STORAGE_ENV = {
+    'endpoint_url': 'SUPABASE_STORAGE_ENDPOINT',
+    'region_name': 'SUPABASE_STORAGE_REGION',
+    'bucket_name': 'SUPABASE_STORAGE_BUCKET',
+    'access_key': 'SUPABASE_STORAGE_ACCESS_KEY_ID',
+    'secret_key': 'SUPABASE_STORAGE_SECRET_ACCESS_KEY',
+}
+SUPABASE_STORAGE_OPTIONS = {
+    option: os.environ.get(variable_name, '').strip()
+    for option, variable_name in SUPABASE_STORAGE_ENV.items()
+}
+SUPABASE_STORAGE_CONFIGURED = all(SUPABASE_STORAGE_OPTIONS.values())
+if any(SUPABASE_STORAGE_OPTIONS.values()) and not SUPABASE_STORAGE_CONFIGURED:
+    raise ImproperlyConfigured(
+        'All SUPABASE_STORAGE_* settings must be configured together.'
+    )
+if IS_VERCEL_PRODUCTION_DEPLOYMENT and not SUPABASE_STORAGE_CONFIGURED:
+    raise ImproperlyConfigured(
+        'Supabase Storage settings are required on Vercel for persistent uploads.'
+    )
+
 
 # Application definition
 
@@ -107,6 +131,26 @@ INSTALLED_APPS = [
     'tracker',
     'adminpanel',
 ]
+if SUPABASE_STORAGE_CONFIGURED:
+    INSTALLED_APPS.append('storages')
+
+if SUPABASE_STORAGE_CONFIGURED:
+    STORAGES = {
+        'default': {
+            'BACKEND': 'storages.backends.s3.S3Storage',
+            'OPTIONS': {
+                **SUPABASE_STORAGE_OPTIONS,
+                'addressing_style': 'path',
+                'signature_version': 's3v4',
+                'querystring_auth': True,
+                'querystring_expire': 3600,
+                'file_overwrite': False,
+            },
+        },
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        },
+    }
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -202,11 +246,11 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
-MEDIA_URL = 'media/'
+MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 LOGIN_URL = 'login'
