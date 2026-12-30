@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 import os
+import warnings
 from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -108,14 +109,24 @@ SUPABASE_STORAGE_OPTIONS = {
     option: os.environ.get(variable_name, '').strip()
     for option, variable_name in SUPABASE_STORAGE_ENV.items()
 }
-SUPABASE_STORAGE_CONFIGURED = all(SUPABASE_STORAGE_OPTIONS.values())
-if any(SUPABASE_STORAGE_OPTIONS.values()) and not SUPABASE_STORAGE_CONFIGURED:
+SUPABASE_STORAGE_MISSING_ENV = [
+    variable_name
+    for option, variable_name in SUPABASE_STORAGE_ENV.items()
+    if not SUPABASE_STORAGE_OPTIONS[option]
+]
+SUPABASE_STORAGE_CONFIGURED = not SUPABASE_STORAGE_MISSING_ENV
+if any(SUPABASE_STORAGE_OPTIONS.values()) and SUPABASE_STORAGE_MISSING_ENV:
     raise ImproperlyConfigured(
-        'All SUPABASE_STORAGE_* settings must be configured together.'
+        'Incomplete Supabase Storage configuration. Missing: '
+        + ', '.join(SUPABASE_STORAGE_MISSING_ENV)
     )
 if IS_VERCEL_PRODUCTION_DEPLOYMENT and not SUPABASE_STORAGE_CONFIGURED:
-    raise ImproperlyConfigured(
-        'Supabase Storage settings are required on Vercel for persistent uploads.'
+    warnings.warn(
+        'Supabase Storage is not configured. Media uses local filesystem storage '
+        'and will not persist across Vercel invocations. Missing: '
+        + ', '.join(SUPABASE_STORAGE_MISSING_ENV),
+        RuntimeWarning,
+        stacklevel=2,
     )
 
 
