@@ -6699,25 +6699,6 @@ body.rupio-modal-open {
     cursor: progress;
 }
 
-.glass-modal button[aria-busy="true"]::before,
-.glass-modal input[type="submit"][aria-busy="true"]::before {
-    content: "";
-    display: inline-block;
-    width: 0.9rem;
-    height: 0.9rem;
-    flex: 0 0 0.9rem;
-    margin-right: 0.5rem;
-    border: 2px solid currentColor;
-    border-right-color: transparent;
-    border-radius: 50%;
-    vertical-align: -0.12rem;
-    animation: rupioSubmitSpin 700ms linear infinite;
-}
-
-@keyframes rupioSubmitSpin {
-    to { transform: rotate(1turn); }
-}
-
 .glass-modal-notice {
     display: flex;
     align-items: flex-start;
