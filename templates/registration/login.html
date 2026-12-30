@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Login | Rupio{% endblock %}
+
+{% block auth_content %}
+<main class="auth-page" data-auth-active="login">
+    <nav class="auth-page-switch" aria-label="Account pages">
+        <a href="{% url 'login' %}" class="{% if request.resolver_match.url_name == 'login' %}is-active{% endif %}" {% if request.resolver_match.url_name == 'login' %}aria-current="page"{% endif %}>Login</a>
+        <a href="{% url 'register' %}" class="{% if request.resolver_match.url_name == 'register' %}is-active{% endif %}" {% if request.resolver_match.url_name == 'register' %}aria-current="page"{% endif %}>Register</a>
+    </nav>
+    <section class="auth-split-card auth-split-card--login" aria-label="Sign in">
+        <div class="auth-split-form-panel">
+            <img src="/media/logo/2.png" alt="Rupio" class="auth-split-logo">
+            <div class="auth-split-form-content">
+                <div class="auth-login-heading">
+                    <h1 class="auth-split-title">Login</h1>
+                </div>
+
+                {% if form.non_field_errors %}
+                    <div class="auth-split-errors" role="alert">{{ form.non_field_errors|join:", " }}</div>
+                {% endif %}
+
+                <form method="post" novalidate class="auth-split-fields">
+                    {% csrf_token %}
+                    <div class="auth-split-field">
+                        <label class="visually-hidden" for="{{ form.username.id_for_label }}">Email Address</label>
+                        <div class="auth-split-input-wrap"><i class="bi bi-envelope" aria-hidden="true"></i>{{ form.username }}</div>
+                        {% if form.username.errors %}<div class="auth-split-errors">{{ form.username.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="auth-split-field">
+                        <label class="visually-hidden" for="{{ form.password.id_for_label }}">Password</label>
+                        <div class="auth-split-password">
+                            <i class="bi bi-lock" aria-hidden="true"></i>{{ form.password }}
+                            <button type="button" class="auth-split-eye btn-toggle-password" data-target="{{ form.password.id_for_label }}" aria-label="Show password"><i class="bi bi-eye"></i></button>
+                        </div>
+                        {% if form.password.errors %}<div class="auth-split-errors">{{ form.password.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="auth-split-options">
+                        <a href="{% url 'password_reset' %}">Forgot password?</a>
+                    </div>
+                    <button type="submit" class="auth-split-submit">Sign In <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+                </form>
+                <p class="auth-split-switch">Don’t have an account? <a href="{% url 'register' %}">Register</a></p>
+            </div>
+        </div>
+        <div class="auth-split-image auth-split-image--login" role="img" aria-label="Every rupee, under control. Track daily spending with clarity. Monochrome overhead photograph of a coffee cup and pencil.">
+            <div class="auth-photo-copy" aria-hidden="true">
+                <h2>Every rupee,<br>under control.</h2>
+                <p>Track daily spending with clarity.</p>
+            </div>
+        </div>
+    </section>
+</main>
+{% endblock %}

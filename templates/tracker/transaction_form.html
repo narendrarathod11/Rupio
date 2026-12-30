@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if is_edit %}Edit Transaction{% else %}Add Transaction{% endif %} | Rupio{% endblock %}
+
+{% block content %}
+<div class="glass-modal-standalone">
+    <div class="glass-modal glass-modal--lg"
+         data-glass-modal-fragment
+         data-modal-title="{% if is_edit %}Edit Transaction{% else %}Add Transaction{% endif %}"
+         data-modal-icon="transaction"
+         data-modal-size="lg">
+        <div class="glass-modal-header">
+            <div class="glass-modal-heading">
+                <span class="glass-modal-icon glass-modal-icon--neutral" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M7 16V4m0 0-3 3m3-3 3 3"></path>
+                        <path d="M17 8v12m0 0 3-3m-3 3-3-3"></path>
+                    </svg>
+                </span>
+                <div class="glass-modal-heading-text">
+                    <h1 class="glass-modal-title">{% if is_edit %}Edit Transaction{% else %}Add Transaction{% endif %}</h1>
+                </div>
+            </div>
+            <a href="{% url 'transactions' %}" class="glass-modal-close" aria-label="Back to transactions">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                    <path d="m18 6-12 12M6 6l12 12"></path>
+                </svg>
+            </a>
+        </div>
+
+        <div class="glass-modal-body" data-glass-modal-body>
+            {% if form.non_field_errors %}
+                <div class="glass-modal-error-banner" role="alert">
+                    {% for error in form.non_field_errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <form method="post" action="{{ request.get_full_path }}" novalidate class="glass-modal-form" id="transactionForm" data-glass-modal-form>
+                {% csrf_token %}
+
+                <div class="glass-form-grid glass-form-grid--2">
+                    <div class="glass-form-field">
+                        <label for="{{ form.transaction_type.id_for_label }}" class="glass-form-label">Transaction Type</label>
+                        {{ form.transaction_type }}
+                        {% if form.transaction_type.errors %}
+                            <div class="glass-field-error">{{ form.transaction_type.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="glass-form-field">
+                        <label for="{{ form.category.id_for_label }}" class="glass-form-label">Category</label>
+                        {{ form.category }}
+                        {% if form.category.errors %}
+                            <div class="glass-field-error">{{ form.category.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="glass-form-field">
+                    <label for="{{ form.title.id_for_label }}" class="glass-form-label">Transaction Title</label>
+                    {{ form.title }}
+                    {% if form.title.errors %}
+                        <div class="glass-field-error">{{ form.title.errors|join:", " }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="glass-form-grid glass-form-grid--3">
+                    <div class="glass-form-field">
+                        <label for="{{ form.amount.id_for_label }}" class="glass-form-label">Amount (₹)</label>
+                        {{ form.amount }}
+                        {% if form.amount.errors %}
+                            <div class="glass-field-error">{{ form.amount.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="glass-form-field">
+                        <label for="{{ form.date.id_for_label }}" class="glass-form-label">Date</label>
+                        <div class="transactions-date-picker glass-form-date-picker" id="transactionsDatePicker" data-calendar-mode="single">
+                            {{ form.date }}
+                            <div class="transactions-date-range">
+                                <button type="button" class="transactions-date-range-trigger" id="transactionsDateRangeToggle" aria-expanded="false" aria-controls="transactionsDateRangePanel">
+                                    <span class="transactions-date-range-value" id="transactionsDateRangeValue">Select date</span>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>
+                                </button>
+                                <button type="button" class="transactions-date-clear" id="transactionsDateClear" aria-label="Clear selected date" title="Clear date" hidden>×</button>
+                            </div>
+                            <div class="transactions-date-range-panel" id="transactionsDateRangePanel" aria-hidden="true" inert>
+                                <div class="transactions-calendar-header">
+                                    <button type="button" class="transactions-calendar-nav" data-calendar-month="previous" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button>
+                                    <strong id="transactionsCalendarMonth" aria-live="polite"></strong>
+                                    <button type="button" class="transactions-calendar-nav" data-calendar-month="next" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
+                                </div>
+                                <div class="transactions-calendar-weekdays" aria-hidden="true"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div>
+                                <div class="transactions-calendar-days" id="transactionsCalendarDays" role="grid" aria-label="Choose a transaction date"></div>
+                                <div class="transactions-calendar-footer">
+                                    <span id="transactionsCalendarHint">Select a date</span>
+                                    <button type="button" id="transactionsCalendarClear">Clear</button>
+                                </div>
+                            </div>
+                        </div>
+                        {% if form.date.errors %}
+                            <div class="glass-field-error">{{ form.date.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="glass-form-field">
+                        <label for="{{ form.payment_method.id_for_label }}" class="glass-form-label">Payment Method</label>
+                        {{ form.payment_method }}
+                        {% if form.payment_method.errors %}
+                            <div class="glass-field-error">{{ form.payment_method.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="glass-form-field">
+                    <label for="{{ form.description.id_for_label }}" class="glass-form-label">
+                        Description <span class="glass-form-optional">(Optional)</span>
+                    </label>
+                    {{ form.description }}
+                    {% if form.description.errors %}
+                        <div class="glass-field-error">{{ form.description.errors|join:", " }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="glass-modal-actions">
+                    <a href="{% url 'transactions' %}" class="glass-btn-secondary" data-glass-modal-cancel>Cancel</a>
+                    <button type="submit" class="glass-btn-primary">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>
+                        <span>{% if is_edit %}Update Transaction{% else %}Save Transaction{% endif %}</span>
+                    </button>
+                </div>
+            </form>
+
+            {{ category_types|json_script:"category-types-map" }}
+        </div>
+    </div>
+</div>
+{% endblock %}

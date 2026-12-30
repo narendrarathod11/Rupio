@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Admin Login | Rupio{% endblock %}
+
+{% block auth_content %}
+<main class="auth-page admin-auth-page">
+    <section class="auth-split-card auth-split-card--login" aria-label="Administrator sign in">
+        <div class="auth-split-form-panel">
+            <img src="/media/logo/2.png" alt="Rupio" class="auth-split-logo">
+            <div class="auth-split-form-content">
+                <div class="auth-login-heading"><h1 class="auth-split-title">Admin Login</h1></div>
+                {% if form.non_field_errors %}<div class="auth-split-errors" role="alert">{{ form.non_field_errors|join:', ' }}</div>{% endif %}
+                <form method="post" novalidate class="auth-split-fields">
+                    {% csrf_token %}
+                    {% if request.GET.next %}<input type="hidden" name="next" value="{{ request.GET.next }}">{% endif %}
+                    <div class="auth-split-field">
+                        <label class="visually-hidden" for="{{ form.username.id_for_label }}">Username</label>
+                        <div class="auth-split-input-wrap"><i class="bi bi-person" aria-hidden="true"></i>{{ form.username }}</div>
+                        {% if form.username.errors %}<div class="auth-split-errors">{{ form.username.errors|join:', ' }}</div>{% endif %}
+                    </div>
+                    <div class="auth-split-field">
+                        <label class="visually-hidden" for="{{ form.password.id_for_label }}">Password</label>
+                        <div class="auth-split-password"><i class="bi bi-lock" aria-hidden="true"></i>{{ form.password }}<button type="button" class="auth-split-eye btn-toggle-password" data-target="{{ form.password.id_for_label }}" aria-label="Show password"><i class="bi bi-eye"></i></button></div>
+                        {% if form.password.errors %}<div class="auth-split-errors">{{ form.password.errors|join:', ' }}</div>{% endif %}
+                    </div>
+                    <button type="submit" class="auth-split-submit">Sign In <i class="bi bi-arrow-right" aria-hidden="true"></i></button>
+                </form>
+            </div>
+        </div>
+        <div class="auth-split-image auth-split-image--login" role="img" aria-label="Every rupee, under control. Track daily spending with clarity.">
+            <div class="auth-photo-copy"><h2>Your platform,<br>under control.</h2></div>
+        </div>
+    </section>
+</main>
+{% endblock %}

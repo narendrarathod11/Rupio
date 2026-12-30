@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Budget | Rupio{% endblock %}
+
+{% block content %}
+<div class="glass-modal-standalone">
+    <div class="glass-modal glass-modal--sm"
+         data-glass-modal-fragment
+         data-modal-title="Delete Budget"
+         data-modal-icon="danger"
+         data-modal-size="sm">
+        <div class="glass-modal-header">
+            <div class="glass-modal-heading">
+                <span class="glass-modal-icon glass-modal-icon--danger" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 9v4m0 4h.01"></path>
+                        <path d="M10.3 3.9 1.8 18.1A2 2 0 0 0 3.5 21h17a2 2 0 0 0 1.7-2.9L13.7 3.9a2 2 0 0 0-3.4 0Z"></path>
+                    </svg>
+                </span>
+                <div class="glass-modal-heading-text">
+                    <h1 class="glass-modal-title">Delete Budget</h1>
+                </div>
+            </div>
+            <a href="{% url 'budget' %}?month={{ budget.month }}&amp;year={{ budget.year }}" class="glass-modal-close" aria-label="Back to budget">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                    <path d="m18 6-12 12M6 6l12 12"></path>
+                </svg>
+            </a>
+        </div>
+
+        <div class="glass-modal-body" data-glass-modal-body>
+            <div class="glass-modal-notice glass-modal-notice--warning">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5m0 3h.01"></path></svg>
+                <span>Removing this budget will not delete any of your recorded transactions.</span>
+            </div>
+
+            <div class="glass-modal-summary">
+                <div class="glass-modal-summary-row">
+                    <span>Budget Scope</span>
+                    <strong>{{ budget_label }}</strong>
+                </div>
+                <div class="glass-modal-summary-row">
+                    <span>Period</span>
+                    <strong>{{ month_name }} {{ budget.year }}</strong>
+                </div>
+                <div class="glass-modal-summary-row glass-modal-summary-row--full">
+                    <span>Budget Amount</span>
+                    <strong>{{ budget.formatted_amount }}</strong>
+                </div>
+            </div>
+
+            <form method="post" action="{{ request.get_full_path }}" class="glass-modal-form" data-glass-modal-form>
+                {% csrf_token %}
+                <div class="glass-modal-actions">
+                    <a href="{% url 'budget' %}?month={{ budget.month }}&amp;year={{ budget.year }}" class="glass-btn-secondary" data-glass-modal-cancel>Cancel</a>
+                    <button type="submit" class="glass-btn-danger">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16m-10 4v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"></path></svg>
+                        <span>Confirm Delete</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

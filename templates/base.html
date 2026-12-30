@@ -1,0 +1,245 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Rupio â€“ Personal Finance Manager{% endblock %}</title>
+    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
+    <link rel="icon" type="image/png" href="{% static 'images/rupio-icon.png' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{% static 'css/style.css' %}?v=128" rel="stylesheet">
+</head>
+<body>
+    {% include 'includes/toast_notifications.html' %}
+    {% if request.user.is_authenticated %}
+    <script>try{if(window.innerWidth>=768&&window.localStorage.getItem('rupio_sidebar_collapsed')==='1'){document.body.classList.add('sidebar-collapsed');}}catch(e){}</script>
+    <div class="app-layout">
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <aside class="app-sidebar" id="appSidebar" aria-label="Sidebar Navigation">
+            <div class="sidebar-header">
+                <button type="button" class="sidebar-brand-link" id="sidebarBrandLink" aria-label="Collapse sidebar" title="Collapse sidebar">
+                    <img src="/media/logo/2.png" alt="Rupio" class="rupio-logo-sidebar">
+                </button>
+                <button type="button" class="sidebar-close-btn d-md-none" id="sidebarClose" aria-label="Close navigation">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18"></path>
+                        <path d="m6 6 12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav flex-grow-1">
+                <ul class="nav flex-column gap-1" id="sidebarNavList">
+                    <li class="sidebar-active-pill" id="sidebarActivePill" aria-hidden="true"></li>
+                    <li class="nav-item">
+                        <a href="{% url 'dashboard' %}"
+                           data-nav-label="Dashboard"
+                           data-bs-title="Dashboard"
+                           class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="7.5" cy="7.5" r="3"></circle>
+                                <circle cx="16.5" cy="7.5" r="3"></circle>
+                                <circle cx="7.5" cy="16.5" r="3"></circle>
+                                <circle cx="16.5" cy="16.5" r="3"></circle>
+                            </svg>
+                            <span class="nav-label">Dashboard</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'transactions' %}"
+                           data-nav-label="Transactions"
+                           data-bs-title="Transactions"
+                           class="nav-link {% if request.resolver_match.url_name == 'transactions' or request.resolver_match.url_name == 'add_transaction' or request.resolver_match.url_name == 'edit_transaction' or request.resolver_match.url_name == 'delete_transaction' %}active{% endif %}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M7 16V4m0 0-3 3m3-3 3 3"></path>
+                                <path d="M17 8v12m0 0 3-3m-3 3-3-3"></path>
+                            </svg>
+                            <span class="nav-label">Transactions</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'categories' %}"
+                           data-nav-label="Categories"
+                           data-bs-title="Categories"
+                           class="nav-link {% if request.resolver_match.url_name == 'categories' or request.resolver_match.url_name == 'add_category' or request.resolver_match.url_name == 'edit_category' or request.resolver_match.url_name == 'delete_category' %}active{% endif %}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="4" y="6" width="16" height="14" rx="3"></rect>
+                                <path d="M9 6V5a3 3 0 0 1 6 0v1"></path>
+                                <path d="M4 11h16"></path>
+                            </svg>
+                            <span class="nav-label">Categories</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'budget' %}"
+                           data-nav-label="Budget"
+                           data-bs-title="Budget"
+                           class="nav-link {% if request.resolver_match.url_name == 'budget' or request.resolver_match.url_name == 'set_budget' %}active{% endif %}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="6" width="18" height="13" rx="3"></rect>
+                                <path d="M3 10h18"></path>
+                            </svg>
+                            <span class="nav-label">Budget</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'reports' %}"
+                           data-nav-label="Reports"
+                           data-bs-title="Reports"
+                           class="nav-link {% if request.resolver_match.url_name == 'reports' %}active{% endif %}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="4" width="18" height="16" rx="3.5"></rect>
+                                <path d="m7 14 3.5-3.5 3 2.5L17 9"></path>
+                            </svg>
+                            <span class="nav-label">Reports</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{% url 'profile' %}"
+                           data-nav-label="Profile"
+                           data-bs-title="Profile"
+                           class="nav-link {% if request.resolver_match.url_name == 'profile' or request.resolver_match.url_name == 'change_password' %}active{% endif %}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="8" r="3.5"></circle>
+                                <path d="M5 19.5a7 7 0 0 1 14 0"></path>
+                            </svg>
+                            <span class="nav-label">Profile</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-profile-dock" id="sidebarProfileDock" data-user-id="{{ request.user.pk }}">
+                    <button type="button" class="profile-dock-trigger" id="profileDockTrigger" data-bs-title="{{ sidebar_profile_name }}" aria-label="Open profile menu for {{ sidebar_profile_name }}" aria-expanded="false" aria-controls="profileDockPopover">
+                        <span class="profile-budget-ring profile-budget-ring--{{ sidebar_budget_ring_color }}" role="img" aria-label="{% if sidebar_budget_ring_color == 'neutral' %}No monthly budget set{% else %}{{ sidebar_budget_usage_percent }} percent of monthly budget used{% endif %}">
+                            <svg viewBox="0 0 42 42" aria-hidden="true" focusable="false">
+                                <circle class="profile-budget-ring-track" cx="21" cy="21" r="18.75"></circle>
+                                <circle class="profile-budget-ring-progress" cx="21" cy="21" r="18.75" style="stroke-dashoffset: {{ sidebar_budget_ring_offset }}px;"></circle>
+                            </svg>
+                            {% if sidebar_profile_photo %}<img class="profile-dock-avatar" src="{{ sidebar_profile_photo.url }}" alt="">{% else %}<span class="profile-dock-avatar">{{ sidebar_profile_initials }}</span>{% endif %}
+                        </span>
+                        <span class="profile-dock-meta">
+                            <span class="profile-dock-name">{{ sidebar_profile_name }}</span>
+                            <span class="profile-dock-subtext"><span>{{ sidebar_profile_month }}</span><span class="profile-dock-dot" aria-hidden="true">&middot;</span><span class="profile-dock-active">Active</span></span>
+                        </span>
+                    </button>
+                    <button type="button" class="profile-dock-menu-toggle" id="profileDockMenuToggle" aria-label="Toggle profile menu" aria-expanded="false" aria-controls="profileDockPopover">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg>
+                    </button>
+
+                    <div class="profile-dock-popover" id="profileDockPopover" aria-hidden="true">
+                        <div class="profile-dock-currency-control" id="profileCurrencyControl">
+                            <div class="profile-currency-options" id="profileCurrencyOptions" role="group" aria-label="Choose currency" aria-hidden="true" inert>
+                                <button type="button" class="profile-currency-option" data-currency="INR" aria-pressed="false"><span class="profile-currency-symbol">₹</span><span class="profile-currency-code">INR</span><span class="profile-currency-name">Indian Rupee</span><svg class="profile-currency-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg></button>
+                                <button type="button" class="profile-currency-option" data-currency="USD" aria-pressed="false"><span class="profile-currency-symbol">$</span><span class="profile-currency-code">USD</span><span class="profile-currency-name">US Dollar</span><svg class="profile-currency-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg></button>
+                                <button type="button" class="profile-currency-option" data-currency="EUR" aria-pressed="false"><span class="profile-currency-symbol">€</span><span class="profile-currency-code">EUR</span><span class="profile-currency-name">Euro</span><svg class="profile-currency-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg></button>
+                                <button type="button" class="profile-currency-option" data-currency="GBP" aria-pressed="false"><span class="profile-currency-symbol">£</span><span class="profile-currency-code">GBP</span><span class="profile-currency-name">British Pound</span><svg class="profile-currency-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg></button>
+                                <button type="button" class="profile-currency-option" data-currency="JPY" aria-pressed="false"><span class="profile-currency-symbol">¥</span><span class="profile-currency-code">JPY</span><span class="profile-currency-name">Japanese Yen</span><svg class="profile-currency-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg></button>
+                                <button type="button" class="profile-currency-option" data-currency="AUD" aria-pressed="false"><span class="profile-currency-symbol">A$</span><span class="profile-currency-code">AUD</span><span class="profile-currency-name">Australian Dollar</span><svg class="profile-currency-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"></path></svg></button>
+                            </div>
+                            <button type="button" class="profile-dock-menu-item profile-dock-currency" id="profileCurrencyToggle" aria-label="Choose currency" aria-expanded="false" aria-controls="profileCurrencyOptions">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M8 8h8M8 11h8m-7 0 6 6m-7-6 2 7"></path></svg>
+                                <span>Currency</span><span class="profile-dock-currency-code" id="profileCurrencyCurrent">INR</span>
+                                <svg class="profile-dock-currency-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                            </button>
+                        </div>
+                        <button type="button" class="profile-dock-menu-item profile-dock-signout" data-glass-modal-template="rupioSignOutModalTemplate">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5"></path><path d="M15 12H3"></path><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"></path></svg>
+                            <span>Sign out</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+        <script>try{var _nav=document.getElementById('sidebarNavList'),_pill=document.getElementById('sidebarActivePill'),_act=_nav?_nav.querySelector('.nav-link.active'):null;if(_nav&&_pill&&_act){_nav.classList.add('has-sliding-pill');var _to=_act.offsetTop,_h=_act.offsetHeight,_raw=window.sessionStorage.getItem('rupio_nav_transition'),_last=window.sessionStorage.getItem('rupio_nav_last_active'),_from=null,_ts=0;window.sessionStorage.removeItem('rupio_nav_transition');if(_raw){try{var _d=JSON.parse(_raw);if(_d&&typeof _d.fromTop==='number'){_from=_d.fromTop;_ts=_d.ts||0;}}catch(e){}}if(_from===null&&_last!==null&&!isNaN(Number(_last))){_from=Number(_last);}_pill.style.height=_h+'px';_pill.style.opacity='1';if(_from!==null&&_from!==_to&&(!_ts||(Date.now()-_ts)<600)){var _p=_ts?Math.min(0.65,Math.max(0,(Date.now()-_ts)/420)):0,_sy=_from+(_to-_from)*(_p*0.45);_pill.style.transition='none';_pill.style.transform='translate3d(0,'+_sy+'px,0)';_pill.offsetHeight;window.requestAnimationFrame(function(){_pill.style.transition='';_pill.style.transform='translate3d(0,'+_to+'px,0)';});}else{_pill.style.transition='none';_pill.style.transform='translate3d(0,'+_to+'px,0)';_pill.offsetHeight;window.requestAnimationFrame(function(){_pill.style.transition='';});}window.sessionStorage.setItem('rupio_nav_last_active',String(_to));}}catch(e){}</script>
+
+        <div class="app-main">
+            <header class="mobile-topbar d-md-none d-flex align-items-center justify-content-between">
+                <a href="{% url 'dashboard' %}" class="mobile-topbar-brand" aria-label="Rupio home">
+                    <img src="/media/logo/2.png" alt="Rupio" class="rupio-logo-mobile">
+                </a>
+                <div class="mobile-topbar-actions">
+                    {% include 'includes/notification_bell.html' with notification_instance='mobile-topbar' %}
+                </div>
+            </header>
+
+            <main class="main-content" id="mainContent">
+                {% block content %}{% endblock %}
+            </main>
+
+            <nav class="mobile-bottom-nav" aria-label="Primary navigation">
+                <span class="mobile-nav-active-indicator" aria-hidden="true"></span>
+                <a href="{% url 'dashboard' %}" class="mobile-bottom-nav-link {% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}" {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}>
+                    <i class="bi bi-house-door-fill" aria-hidden="true"></i><span>Home</span>
+                </a>
+                <a href="{% url 'transactions' %}" class="mobile-bottom-nav-link {% if request.resolver_match.url_name == 'transactions' or request.resolver_match.url_name == 'add_transaction' or request.resolver_match.url_name == 'edit_transaction' or request.resolver_match.url_name == 'delete_transaction' %}is-active{% endif %}" {% if request.resolver_match.url_name == 'transactions' or request.resolver_match.url_name == 'add_transaction' or request.resolver_match.url_name == 'edit_transaction' or request.resolver_match.url_name == 'delete_transaction' %}aria-current="page"{% endif %}>
+                    <i class="bi bi-arrow-left-right" aria-hidden="true"></i><span>Txns</span>
+                </a>
+                <a href="{% url 'budget' %}" class="mobile-bottom-nav-link {% if request.resolver_match.url_name == 'budget' or request.resolver_match.url_name == 'set_budget' or request.resolver_match.url_name == 'categories' or request.resolver_match.url_name == 'add_category' or request.resolver_match.url_name == 'edit_category' or request.resolver_match.url_name == 'delete_category' %}is-active{% endif %}" {% if request.resolver_match.url_name == 'budget' or request.resolver_match.url_name == 'set_budget' or request.resolver_match.url_name == 'categories' or request.resolver_match.url_name == 'add_category' or request.resolver_match.url_name == 'edit_category' or request.resolver_match.url_name == 'delete_category' %}aria-current="page"{% endif %}>
+                    <i class="bi bi-pie-chart-fill" aria-hidden="true"></i><span>Budget</span>
+                </a>
+                <a href="{% url 'reports' %}" class="mobile-bottom-nav-link {% if request.resolver_match.url_name == 'reports' %}is-active{% endif %}" {% if request.resolver_match.url_name == 'reports' %}aria-current="page"{% endif %}>
+                    <i class="bi bi-bar-chart-line-fill" aria-hidden="true"></i><span>Reports</span>
+                </a>
+                <a href="{% url 'profile' %}" class="mobile-bottom-nav-link {% if request.resolver_match.url_name == 'profile' or request.resolver_match.url_name == 'change_password' %}is-active{% endif %}" {% if request.resolver_match.url_name == 'profile' or request.resolver_match.url_name == 'change_password' %}aria-current="page"{% endif %}>
+                    <i class="bi bi-person-circle" aria-hidden="true"></i><span>Profile</span>
+                </a>
+            </nav>
+            <script>
+                (() => {
+                    const nav = document.querySelector('.mobile-bottom-nav');
+                    if (!nav) return;
+                    const links = [...nav.querySelectorAll('.mobile-bottom-nav-link')];
+                    const indicator = nav.querySelector('.mobile-nav-active-indicator');
+                    const activeIndex = links.findIndex(link => link.classList.contains('is-active'));
+                    if (!indicator || activeIndex < 0) return;
+
+                    const indexKey = 'rupioMobileNavPreviousIndex';
+                    let previousIndex = null;
+                    try {
+                        const storedIndex = window.sessionStorage.getItem(indexKey);
+                        if (storedIndex !== null && Number.isInteger(Number(storedIndex))) previousIndex = Number(storedIndex);
+                        window.sessionStorage.removeItem(indexKey);
+                    } catch (error) {}
+
+                    const startIndex = previousIndex !== null && previousIndex >= 0 && previousIndex < links.length
+                        ? previousIndex
+                        : activeIndex;
+                    nav.style.setProperty('--mobile-nav-position', `${startIndex * 100}%`);
+                    indicator.style.transition = 'none';
+                    indicator.getBoundingClientRect();
+                    window.requestAnimationFrame(() => {
+                        indicator.style.transition = '';
+                        nav.style.setProperty('--mobile-nav-position', `${activeIndex * 100}%`);
+                    });
+
+                    links.forEach((link, index) => {
+                        link.addEventListener('click', () => {
+                            if (index === activeIndex) return;
+                            try { window.sessionStorage.setItem(indexKey, String(activeIndex)); } catch (error) {}
+                        });
+                    });
+                })();
+            </script>
+        </div>
+    </div>
+    {% include 'includes/app_skeleton_templates.html' %}
+    {% include 'includes/glass_modal.html' %}
+    {% else %}
+        {% block auth_content %}{% endblock %}
+        {% if request.resolver_match.url_name == 'login' or request.resolver_match.url_name == 'register' or request.resolver_match.url_name == 'password_reset' or request.resolver_match.url_name == 'verify_otp' or request.resolver_match.url_name == 'reset_password' %}{% include 'includes/auth_skeleton_templates.html' %}{% endif %}
+        {% if request.resolver_match.url_name == 'password_reset' or request.resolver_match.url_name == 'verify_otp' or request.resolver_match.url_name == 'reset_password' %}{% include 'includes/reset_skeleton_templates.html' %}{% endif %}
+    {% endif %}
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    {% block extra_js %}{% endblock %}
+    <script src="{% static 'js/script.js' %}?v=57"></script>
+</body>
+</html>

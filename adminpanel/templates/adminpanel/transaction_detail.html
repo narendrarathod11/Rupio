@@ -1,0 +1,28 @@
+{% extends 'adminpanel/base.html' %}
+{% block title %}Transaction #{{ tx.pk }} | RUPIO Control{% endblock %}
+{% block content %}
+<header class="page-heading transaction-detail-heading">
+  <div><h1>Transaction details</h1><p>Review the record, owner, and payment information.</p></div>
+  <div class="heading-actions">
+    <a class="button transaction-back" href="{% url 'adminpanel:transactions' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h11"/></svg><span>Back to Transactions</span></a>
+    <a class="button primary transaction-view-user" href="{% url 'adminpanel:user_detail' tx.user.pk %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6m-3-3h6"/></svg><span>View user</span></a>
+  </div>
+</header>
+
+<section class="panel transaction-detail-panel">
+  <div class="transaction-detail-summary">
+    <span class="transaction-detail-icon {% if tx.transaction_type == 'income' %}is-income{% else %}is-expense{% endif %}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+    <div class="transaction-detail-heading-copy"><span>Transaction #{{ tx.pk }}</span><h2>{{ tx.title }}</h2><div class="transaction-detail-tags"><span class="transaction-detail-category">{{ tx.category.name }}</span><span class="pill {% if tx.transaction_type == 'income' %}income{% else %}expense{% endif %}">{{ tx.get_transaction_type_display }}</span></div></div>
+    <strong class="transaction-detail-amount {% if tx.transaction_type == 'income' %}is-income{% else %}is-expense{% endif %}">{% if tx.transaction_type == 'income' %}+{% else %}-{% endif %}{{ currency }} {{ tx.amount|floatformat:2 }}</strong>
+  </div>
+
+  <div class="transaction-detail-grid">
+    <div class="transaction-detail-field"><span>User</span><div class="transaction-detail-user"><span class="transaction-detail-avatar">{{ tx.user.get_full_name|default:tx.user.username|first|upper }}</span><div><strong>{{ tx.user.get_full_name|default:tx.user.username }}</strong><small>{{ tx.user.email|default:'No email address' }}</small></div></div></div>
+    <div class="transaction-detail-field"><span>Payment method</span><strong>{{ tx.get_payment_method_display }}</strong></div>
+    <div class="transaction-detail-field"><span>Date</span><strong>{{ tx.date|date:'d M Y' }}</strong></div>
+    <div class="transaction-detail-field"><span>Created</span><strong>{{ tx.created_at|date:'d M Y, H:i:s' }}</strong></div>
+  </div>
+
+  <section class="transaction-description"><span>Description</span><p>{{ tx.description|default:'No description provided.' }}</p></section>
+</section>
+{% endblock %}

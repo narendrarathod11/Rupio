@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if is_edit %}Edit Budget{% else %}Set Budget{% endif %} | Rupio{% endblock %}
+
+{% block content %}
+<div class="glass-modal-standalone">
+    <div class="glass-modal glass-modal--md"
+         data-glass-modal-fragment
+         data-modal-title="{% if is_edit %}Edit Budget{% else %}Set Monthly Budget{% endif %}"
+         data-modal-icon="budget"
+         data-modal-size="md">
+        <div class="glass-modal-header">
+            <div class="glass-modal-heading">
+                <span class="glass-modal-icon glass-modal-icon--neutral" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="6" width="18" height="13" rx="3"></rect>
+                        <path d="M3 10h18"></path>
+                    </svg>
+                </span>
+                <div class="glass-modal-heading-text">
+                    <h1 class="glass-modal-title">{% if is_edit %}Edit Budget{% else %}Set Monthly Budget{% endif %}</h1>
+                </div>
+            </div>
+            <a href="{% url 'budget' %}" class="glass-modal-close" aria-label="Back to budget">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                    <path d="m18 6-12 12M6 6l12 12"></path>
+                </svg>
+            </a>
+        </div>
+
+        <div class="glass-modal-body" data-glass-modal-body>
+            {% if form.non_field_errors %}
+                <div class="glass-modal-error-banner" role="alert">
+                    {% for error in form.non_field_errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <form method="post" action="{{ request.get_full_path }}" novalidate class="glass-modal-form" data-glass-modal-form>
+                {% csrf_token %}
+                {% if existing_budget %}
+                    <input type="hidden" name="budget_id" value="{{ existing_budget.pk }}">
+                {% endif %}
+
+                <div class="glass-form-field">
+                    <label for="{{ form.category.id_for_label }}" class="glass-form-label">Budget Scope / Category</label>
+                    {{ form.category }}
+                    <div class="glass-form-hint">Leave as "Overall Monthly Budget" for your total monthly limit, or pick an expense category.</div>
+                    {% if form.category.errors %}
+                        <div class="glass-field-error">{{ form.category.errors|join:", " }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="glass-form-grid glass-form-grid--2">
+                    <div class="glass-form-field">
+                        <label for="{{ form.month.id_for_label }}" class="glass-form-label">Month</label>
+                        {{ form.month }}
+                        {% if form.month.errors %}
+                            <div class="glass-field-error">{{ form.month.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="glass-form-field">
+                        <label for="{{ form.year.id_for_label }}" class="glass-form-label">Year</label>
+                        {{ form.year }}
+                        {% if form.year.errors %}
+                            <div class="glass-field-error">{{ form.year.errors|join:", " }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="glass-form-field">
+                    <label for="{{ form.amount.id_for_label }}" class="glass-form-label">Budget Amount (₹)</label>
+                    {{ form.amount }}
+                    {% if form.amount.errors %}
+                        <div class="glass-field-error">{{ form.amount.errors|join:", " }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="glass-modal-actions">
+                    <a href="{% url 'budget' %}" class="glass-btn-secondary" data-glass-modal-cancel>Cancel</a>
+                    <button type="submit" class="glass-btn-primary">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>
+                        <span>{% if is_edit %}Update Budget{% else %}Save Budget{% endif %}</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

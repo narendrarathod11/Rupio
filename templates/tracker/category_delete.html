@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Category | Rupio{% endblock %}
+
+{% block content %}
+<div class="glass-modal-standalone">
+    <div class="glass-modal glass-modal--sm"
+         data-glass-modal-fragment
+         data-modal-title="Delete Category"
+         data-modal-icon="danger"
+         data-modal-size="sm">
+        <div class="glass-modal-header">
+            <div class="glass-modal-heading">
+                <span class="glass-modal-icon glass-modal-icon--danger" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 9v4m0 4h.01"></path>
+                        <path d="M10.3 3.9 1.8 18.1A2 2 0 0 0 3.5 21h17a2 2 0 0 0 1.7-2.9L13.7 3.9a2 2 0 0 0-3.4 0Z"></path>
+                    </svg>
+                </span>
+                <div class="glass-modal-heading-text">
+                    <h1 class="glass-modal-title">Delete Category</h1>
+                </div>
+            </div>
+            <a href="{% url 'categories' %}" class="glass-modal-close" aria-label="Back to categories">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                    <path d="m18 6-12 12M6 6l12 12"></path>
+                </svg>
+            </a>
+        </div>
+
+        <div class="glass-modal-body" data-glass-modal-body>
+            {% if linked_transaction_count > 0 %}
+                <div class="glass-modal-error-banner" role="alert">
+                    This category is currently used by <strong>{{ linked_transaction_count }}</strong> transaction{{ linked_transaction_count|pluralize }}. Please edit or delete those transactions first.
+                </div>
+            {% else %}
+                <div class="glass-modal-notice glass-modal-notice--warning">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5m0 3h.01"></path></svg>
+                    <span>This action cannot be undone.</span>
+                </div>
+            {% endif %}
+
+            <div class="glass-modal-summary">
+                <div class="glass-modal-summary-row">
+                    <span>Category Name</span>
+                    <strong>{{ category.name }}</strong>
+                </div>
+                <div class="glass-modal-summary-row">
+                    <span>Category Type</span>
+                    <strong>{{ category.get_category_type_display }}</strong>
+                </div>
+            </div>
+
+            <form method="post" action="{{ request.get_full_path }}" class="glass-modal-form" data-glass-modal-form>
+                {% csrf_token %}
+                <div class="glass-modal-actions">
+                    <a href="{% url 'categories' %}" class="glass-btn-secondary" data-glass-modal-cancel>Cancel</a>
+                    {% if linked_transaction_count == 0 %}
+                        <button type="submit" class="glass-btn-danger">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16m-10 4v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"></path></svg>
+                            <span>Confirm Delete</span>
+                        </button>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+<div class="glass-modal-overlay" id="rupioGlassModalOverlay" aria-hidden="true" hidden>
+    <div class="glass-modal" id="rupioGlassModal" role="dialog" aria-modal="true" aria-labelledby="rupioGlassModalTitle" tabindex="-1">
+        <div class="glass-modal-header">
+            <div class="glass-modal-heading">
+                <span class="glass-modal-icon" id="rupioGlassModalIcon" hidden aria-hidden="true"></span>
+                <div class="glass-modal-heading-text">
+                    <h2 class="glass-modal-title" id="rupioGlassModalTitle"></h2>
+                </div>
+            </div>
+            <button type="button" class="glass-modal-close" id="rupioGlassModalClose" aria-label="Close modal" title="Close">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                    <path d="m18 6-12 12M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+        <div class="glass-modal-body" id="rupioGlassModalBody"></div>
+    </div>
+</div>
+
+<template id="rupioSignOutModalTemplate"
+          data-modal-title="Sign out of Rupio?"
+          data-modal-icon="signout"
+          data-modal-size="sm">
+    <form method="post" action="{% url 'logout' %}" class="glass-modal-form" data-glass-auth-form>
+        {% csrf_token %}
+        <p class="glass-signout-copy">You can sign back in anytime.</p>
+        <div class="glass-modal-actions">
+            <button type="button" class="glass-btn-secondary" data-glass-modal-cancel>Cancel</button>
+            <button type="submit" class="glass-btn-primary">Sign out</button>
+        </div>
+    </form>
+</template>

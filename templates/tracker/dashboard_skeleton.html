@@ -1,0 +1,80 @@
+<div class="dash-page dash-loading-page" role="status" aria-live="polite" aria-label="Dashboard loading" aria-busy="true">
+    <div data-page-skeleton-content aria-hidden="true">
+        <header class="dash-header dash-loading-header" aria-hidden="true">
+            <span class="dash-skeleton dash-loading-heading"></span>
+            <div class="dash-loading-header-actions"><span class="dash-skeleton dash-loading-header-button"></span><span class="dash-skeleton dash-loading-header-button"></span><span class="dash-skeleton dash-loading-header-date"></span></div>
+        </header>
+
+        <section class="dash-card dash-overview-card dash-loading-card" aria-label="Overview loading">
+            <h2 class="dash-card-title"><span class="dash-skeleton dash-loading-section-title" aria-hidden="true"></span></h2>
+            <div class="dash-kpi-grid">
+                {% for item in '123' %}
+                <div class="dash-kpi-col dash-loading-kpi" aria-hidden="true">
+                    <span class="dash-skeleton dash-loading-kpi-icon"></span>
+                    <span class="dash-skeleton dash-loading-label"></span>
+                    <span class="dash-skeleton dash-loading-value"></span>
+                    <div class="dash-loading-meta"><span class="dash-skeleton dash-loading-badge"></span><span class="dash-skeleton dash-loading-caption"></span></div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <div class="dash-two-col">
+            <section class="dash-card dash-loading-card" aria-label="Spending activity loading">
+                <div class="dash-card-header"><span class="dash-skeleton dash-loading-section-title" aria-hidden="true"></span><span class="dash-skeleton dash-loading-year" aria-hidden="true"></span></div>
+                <div class="dash-chart-box">{% include 'tracker/dashboard_chart_skeleton.html' %}</div>
+            </section>
+            <section class="dash-card dash-loading-card" aria-label="Recent expenses loading">
+                <div class="dash-card-header"><span class="dash-skeleton dash-loading-section-title" aria-hidden="true"></span><span class="dash-skeleton dash-loading-action" aria-hidden="true"></span></div>
+                <ul class="dash-list" aria-hidden="true">
+                    {% for item in '123' %}<li class="dash-list-row dash-loading-list-row"><span class="dash-skeleton dash-loading-row-icon"></span><span class="dash-loading-row-copy"><span class="dash-skeleton dash-loading-row-title"></span><span class="dash-skeleton dash-loading-row-sub"></span></span><span class="dash-skeleton dash-loading-row-amount"></span></li>{% endfor %}
+                </ul>
+            </section>
+        </div>
+
+        <div class="dash-two-col">
+            <section class="dash-card dash-loading-card" aria-label="Budget breakdown loading">
+                <div class="dash-card-header"><span class="dash-skeleton dash-loading-section-title" aria-hidden="true"></span><span class="dash-skeleton dash-loading-action" aria-hidden="true"></span></div>
+                <div class="dash-budget-list" aria-hidden="true">
+                    <div class="dash-budget-item dash-loading-budget-item"><div class="dash-budget-top"><span class="dash-loading-budget-name"><span class="dash-skeleton dash-loading-budget-icon"></span><span class="dash-skeleton dash-loading-category-name"></span></span><span class="dash-skeleton dash-loading-budget-stat"></span></div><div class="dash-progress-track"><span class="dash-skeleton dash-loading-progress-fill" style="width: 68%"></span></div></div>
+                    <div class="dash-budget-item dash-loading-budget-item"><div class="dash-budget-top"><span class="dash-loading-budget-name"><span class="dash-skeleton dash-loading-budget-icon"></span><span class="dash-skeleton dash-loading-category-name is-medium"></span></span><span class="dash-skeleton dash-loading-budget-stat is-short"></span></div><div class="dash-progress-track"><span class="dash-skeleton dash-loading-progress-fill" style="width: 42%"></span></div></div>
+                    <div class="dash-budget-item dash-loading-budget-item"><div class="dash-budget-top"><span class="dash-loading-budget-name"><span class="dash-skeleton dash-loading-budget-icon"></span><span class="dash-skeleton dash-loading-category-name is-long"></span></span><span class="dash-skeleton dash-loading-budget-stat"></span></div><div class="dash-progress-track"><span class="dash-skeleton dash-loading-progress-fill" style="width: 83%"></span></div></div>
+                </div>
+            </section>
+            <section class="dash-card dash-loading-card" aria-label="Upcoming bills loading">
+                <div class="dash-card-header"><span class="dash-skeleton dash-loading-section-title" aria-hidden="true"></span></div>
+                <div class="dash-loading-bills" aria-hidden="true">
+                    <div class="dash-loading-bill-row"><span class="dash-skeleton dash-loading-row-icon"></span><span class="dash-loading-row-copy"><span class="dash-skeleton dash-loading-row-title"></span><span class="dash-skeleton dash-loading-row-sub is-short"></span></span><span class="dash-skeleton dash-loading-row-amount"></span></div>
+                    <div class="dash-loading-bill-row"><span class="dash-skeleton dash-loading-row-icon"></span><span class="dash-loading-row-copy"><span class="dash-skeleton dash-loading-row-title is-medium"></span><span class="dash-skeleton dash-loading-row-sub"></span></span><span class="dash-skeleton dash-loading-row-amount is-short"></span></div>
+                    <div class="dash-loading-bill-row"><span class="dash-skeleton dash-loading-row-icon"></span><span class="dash-loading-row-copy"><span class="dash-skeleton dash-loading-row-title is-long"></span><span class="dash-skeleton dash-loading-row-sub is-short"></span></span><span class="dash-skeleton dash-loading-row-amount"></span></div>
+                </div>
+            </section>
+        </div>
+
+        <div class="dash-two-col">
+            <section class="dash-card dash-loading-card" aria-label="Payment methods loading">
+                <div class="dash-card-header"><span class="dash-skeleton dash-loading-section-title" aria-hidden="true"></span><span class="dash-skeleton dash-loading-year" aria-hidden="true"></span></div>
+                <div class="dash-budget-list" aria-hidden="true">
+                    <div class="dash-budget-item dash-loading-payment-item"><div class="dash-budget-top"><span class="dash-loading-budget-name"><span class="dash-skeleton dash-loading-row-icon is-small"></span><span class="dash-loading-row-copy"><span class="dash-skeleton dash-loading-row-title"></span><span class="dash-skeleton dash-loading-row-sub is-short"></span></span></span><span class="dash-loading-method-amount"><span class="dash-skeleton dash-loading-row-amount"></span><span class="dash-skeleton dash-loading-percent"></span></span></div><div class="dash-progress-track"><span class="dash-skeleton dash-loading-progress-fill" style="width: 61%"></span></div></div>
+                    <div class="dash-budget-item dash-loading-payment-item"><div class="dash-budget-top"><span class="dash-loading-budget-name"><span class="dash-skeleton dash-loading-row-icon is-small"></span><span class="dash-loading-row-copy"><span class="dash-skeleton dash-loading-row-title is-medium"></span><span class="dash-skeleton dash-loading-row-sub"></span></span></span><span class="dash-loading-method-amount"><span class="dash-skeleton dash-loading-row-amount is-short"></span><span class="dash-skeleton dash-loading-percent is-short"></span></span></div><div class="dash-progress-track"><span class="dash-skeleton dash-loading-progress-fill" style="width: 35%"></span></div></div>
+                    <div class="dash-budget-item dash-loading-payment-item"><div class="dash-budget-top"><span class="dash-loading-budget-name"><span class="dash-skeleton dash-loading-row-icon is-small"></span><span class="dash-loading-row-copy"><span class="dash-skeleton dash-loading-row-title is-long"></span><span class="dash-skeleton dash-loading-row-sub is-short"></span></span></span><span class="dash-loading-method-amount"><span class="dash-skeleton dash-loading-row-amount"></span><span class="dash-skeleton dash-loading-percent"></span></span></div><div class="dash-progress-track"><span class="dash-skeleton dash-loading-progress-fill" style="width: 76%"></span></div></div>
+                </div>
+            </section>
+            <section class="dash-card dash-loading-card" aria-label="Recent income loading">
+                <div class="dash-card-header"><span class="dash-skeleton dash-loading-section-title" aria-hidden="true"></span><span class="dash-skeleton dash-loading-action" aria-hidden="true"></span></div>
+                <ul class="dash-list" aria-hidden="true">
+                    {% for item in '123' %}<li class="dash-list-row dash-loading-list-row"><span class="dash-skeleton dash-loading-row-icon dash-loading-income-icon"></span><span class="dash-loading-row-copy"><span class="dash-skeleton dash-loading-row-title"></span><span class="dash-skeleton dash-loading-row-sub is-long"></span></span><span class="dash-skeleton dash-loading-row-amount dash-loading-income-amount"></span></li>{% endfor %}
+                </ul>
+            </section>
+        </div>
+
+        <section class="dash-card dash-loading-card dash-loading-transactions" aria-label="All transactions loading">
+            <div class="dash-card-header"><span class="dash-skeleton dash-loading-section-title" aria-hidden="true"></span><span class="dash-loading-table-actions"><span class="dash-skeleton dash-loading-action"></span><span class="dash-skeleton dash-loading-action is-wide"></span></span></div>
+            <div class="table-responsive"><table class="table align-middle mb-0 dash-table" aria-hidden="true">
+                <thead><tr><th><span class="dash-skeleton dash-loading-table-heading"></span></th><th><span class="dash-skeleton dash-loading-table-heading is-short"></span></th><th><span class="dash-skeleton dash-loading-table-heading"></span></th><th><span class="dash-skeleton dash-loading-table-heading is-short"></span></th><th><span class="dash-skeleton dash-loading-table-heading is-short"></span></th><th class="text-end"><span class="dash-skeleton dash-loading-table-heading"></span></th></tr></thead>
+                <tbody>{% for item in '1234' %}<tr><td><span class="dash-skeleton dash-loading-cell-title"></span></td><td><span class="dash-skeleton dash-loading-cell-category"></span></td><td><span class="dash-skeleton dash-loading-cell-payment"></span></td><td><span class="dash-skeleton dash-loading-cell-date"></span></td><td><span class="dash-skeleton dash-loading-cell-type"></span></td><td class="text-end"><span class="dash-skeleton dash-loading-cell-amount"></span></td></tr>{% endfor %}</tbody>
+            </table></div>
+        </section>
+    </div>
+    <div class="dash-load-error" data-page-load-error hidden role="alert"><div class="dash-load-error-icon" aria-hidden="true"><i class="bi bi-cloud-slash"></i></div><h2>Dashboard could not load</h2><p>Check your connection and try again.</p><button type="button" class="dash-subtle-pill" data-page-load-retry>Retry</button></div>
+</div>

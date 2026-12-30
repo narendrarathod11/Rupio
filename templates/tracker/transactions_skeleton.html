@@ -1,0 +1,22 @@
+<div class="transactions-page app-loading-page" role="status" aria-live="polite" aria-label="Transactions loading" aria-busy="true">
+    <div data-page-skeleton-content aria-hidden="true">
+        <header class="transactions-page-header app-loading-header" aria-hidden="true">
+            <span class="rupio-skeleton app-skeleton-heading"></span>
+            <div class="transactions-page-actions"><span class="rupio-skeleton app-skeleton-circle app-skeleton-notification"></span><span class="rupio-skeleton app-skeleton-button app-skeleton-add"></span></div>
+        </header>
+        <section class="transactions-summary transactions-glass app-loading-summary" aria-hidden="true">
+            {% for item in '123' %}<article class="transactions-summary-item"><div class="transactions-summary-heading"><span class="rupio-skeleton app-skeleton-label"></span><span class="rupio-skeleton app-skeleton-circle transactions-summary-icon"></span></div><div class="rupio-skeleton app-skeleton-value"></div><div class="transactions-summary-footer"><span class="rupio-skeleton app-skeleton-badge"></span><span class="rupio-skeleton app-skeleton-caption"></span></div></article>{% endfor %}
+        </section>
+        <section class="transactions-filter-card transactions-glass app-loading-filter" aria-label="Transaction filters loading" aria-hidden="true">
+            <div class="transactions-filter-form"><span class="rupio-skeleton app-skeleton-input app-skeleton-search"></span><span class="rupio-skeleton app-skeleton-input"></span><span class="rupio-skeleton app-skeleton-input"></span><span class="rupio-skeleton app-skeleton-input"></span><span class="rupio-skeleton app-skeleton-input app-skeleton-date"></span><span class="rupio-skeleton app-skeleton-button app-skeleton-apply"></span></div>
+        </section>
+        <section class="transactions-list-card transactions-glass app-loading-list" aria-label="Transactions loading" aria-hidden="true">
+            <div class="transactions-list-header"><div><span class="rupio-skeleton app-skeleton-section-heading"></span></div></div>
+            <div class="transactions-list" role="presentation">
+                {% for item in '12345' %}<article class="transaction-row"><div class="transaction-primary"><span class="rupio-skeleton app-skeleton-circle transaction-type-icon"></span><div class="transaction-name-wrap"><div class="transaction-name-line"><span class="rupio-skeleton app-skeleton-row-title"></span><span class="rupio-skeleton app-skeleton-badge"></span></div><span class="rupio-skeleton app-skeleton-row-sub"></span></div></div><span class="rupio-skeleton app-skeleton-cell-date"></span><span class="rupio-skeleton app-skeleton-cell-payment"></span><span class="rupio-skeleton app-skeleton-row-amount"></span><span class="rupio-skeleton app-skeleton-circle app-skeleton-action"></span></article>{% endfor %}
+            </div>
+            <div class="transactions-pagination app-loading-pagination"><span class="rupio-skeleton app-skeleton-button"></span><span class="rupio-skeleton app-skeleton-page"></span><span class="rupio-skeleton app-skeleton-page"></span><span class="rupio-skeleton app-skeleton-page"></span><span class="rupio-skeleton app-skeleton-button"></span></div>
+        </section>
+    </div>
+    <div class="app-page-load-error" data-page-load-error hidden role="alert"><span class="app-page-load-error-icon" aria-hidden="true"><i class="bi bi-cloud-slash"></i></span><h2>Transactions could not load</h2><p>Check your connection and try again.</p><button type="button" class="transactions-apply-btn" data-page-load-retry>Retry</button></div>
+</div>

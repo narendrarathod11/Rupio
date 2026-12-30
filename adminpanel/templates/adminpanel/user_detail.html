@@ -1,0 +1,40 @@
+{% extends 'adminpanel/base.html' %}
+{% block title %}{{ target.username }} | User | RUPIO{% endblock %}
+{% block content %}
+<header class="page-heading user-profile-heading">
+  <div><h1>User profile</h1><p>Account and platform activity for {{ target.username }}.</p></div>
+  <div class="heading-actions">
+    <a class="button user-profile-action" href="{% url 'adminpanel:users' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h11"/></svg><span>Back to Users</span></a>
+    {% if request.user.is_superuser %}<a class="button user-profile-action" href="{% url 'adminpanel:user_edit' target.pk %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.8L19.4 8a2.1 2.1 0 0 0-3-3L5.2 16.2 4 20Z"/></svg><span>Edit user</span></a>{% if target.pk != request.user.pk %}<button class="button danger user-profile-delete" data-user-action="delete" data-url="{% url 'adminpanel:user_action' target.pk %}" data-confirm="Delete {{ target.username }} and all associated personal finance records?" aria-label="Delete account"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg><span>Delete account</span></button>{% endif %}{% endif %}
+  </div>
+</header>
+
+<section class="panel user-profile-card">
+  <header class="user-profile-identity">
+    <span class="user-profile-avatar">{{ target.first_name|first|default:target.username|first|upper }}</span>
+    <div class="user-profile-name"><h2>{{ target.get_full_name|default:target.username }}</h2><p>{{ target.email|default:'No email address' }}</p></div>
+    <div class="user-profile-badges"><span class="pill {% if target.is_active %}active{% else %}inactive{% endif %}">{% if target.is_active %}Active{% else %}Inactive{% endif %}</span><span class="pill user-profile-role">{{ role }}</span></div>
+  </header>
+  <div class="user-profile-facts">
+    <div class="user-profile-fact"><span>Username</span><strong>{{ target.username }}</strong></div>
+    <div class="user-profile-fact"><span>Phone</span><strong>{{ phone|default:'Not set' }}</strong></div>
+    <div class="user-profile-fact"><span>Registered</span><strong>{{ target.date_joined|date:'d M Y, H:i' }}</strong></div>
+    <div class="user-profile-fact"><span>Last login</span><strong>{{ target.last_login|date:'d M Y, H:i'|default:'Never' }}</strong></div>
+  </div>
+  {% if request.user.is_superuser %}<div class="user-profile-controls"><button class="button user-profile-state" data-user-action="{% if target.is_active %}deactivate{% else %}activate{% endif %}" data-url="{% url 'adminpanel:user_action' target.pk %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4V20M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM17 11h5"/></svg><span>{% if target.is_active %}Deactivate account{% else %}Activate account{% endif %}</span></button></div>{% endif %}
+</section>
+
+<section class="overview-kpis user-profile-stats">
+  <article class="overview-kpi"><div class="overview-kpi-label"><span class="kpi-symbol income-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>Total Income</div><strong>{{ currency }} {{ summary.income|default:0|floatformat:2 }}</strong></article>
+  <article class="overview-kpi"><div class="overview-kpi-label"><span class="kpi-symbol expense-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7 17 17M9 17h8V9"/></svg></span>Total Expenses</div><strong>{{ currency }} {{ summary.expenses|default:0|floatformat:2 }}</strong></article>
+  <article class="overview-kpi"><div class="overview-kpi-label"><span class="kpi-symbol neutral-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h3"/></svg></span>Available Balance</div><strong>{{ currency }} {{ balance|floatformat:2 }}</strong></article>
+  <article class="overview-kpi"><div class="overview-kpi-label"><span class="kpi-symbol neutral-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span>Transactions</div><strong>{{ summary.count|default:0 }}</strong></article>
+</section>
+
+<section class="panel user-profile-history">
+  <header class="user-profile-history-heading"><h2>Transaction History</h2><a href="{% url 'adminpanel:transactions' %}?user={{ target.pk }}">View all filtered<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a></header>
+  <div class="table-wrap"><table class="data-table user-profile-transactions"><thead><tr><th>Title</th><th>Category</th><th>Type</th><th>Amount</th><th>Date</th></tr></thead><tbody>
+    {% for tx in transactions %}<tr><td><span class="user-profile-transaction-title"><i class="{% if tx.transaction_type == 'income' %}is-income{% else %}is-expense{% endif %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></i><a href="{% url 'adminpanel:transaction_detail' tx.pk %}">{{ tx.title }}</a></span></td><td>{{ tx.category.name }}</td><td><span class="pill {% if tx.transaction_type == 'income' %}income{% else %}expense{% endif %}">{{ tx.get_transaction_type_display }}</span></td><td class="user-profile-amount {% if tx.transaction_type == 'income' %}is-income{% else %}is-expense{% endif %}">{% if tx.transaction_type == 'income' %}+{% else %}-{% endif %}{{ currency }} {{ tx.amount|floatformat:2 }}</td><td>{{ tx.date|date:'d M Y' }}</td></tr>{% empty %}<tr><td colspan="5" class="empty-state">No active transactions.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}

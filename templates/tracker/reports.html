@@ -1,0 +1,220 @@
+{% extends 'base.html' %}
+
+{% block title %}Reports & Analytics | Rupio{% endblock %}
+
+{% block content %}
+<div class="reports-page">
+    <header class="reports-header">
+        <div>
+            <h1>Reports &amp; Analytics</h1>
+        </div>
+        <div class="rupio-page-header-actions">
+            {% include 'includes/notification_bell.html' %}
+            <a href="{% url 'export_csv' %}{% if filter_query %}?{{ filter_query }}{% endif %}" class="reports-export-btn">
+                <i class="bi bi-download" aria-hidden="true"></i><span>Export CSV</span>
+            </a>
+        </div>
+    </header>
+
+    <section class="reports-overview reports-enter" aria-labelledby="reportsOverviewHeading">
+        <h2 class="reports-overview-heading" id="reportsOverviewHeading">Overview</h2>
+        <article class="reports-metric">
+            <span class="reports-metric-icon reports-icon-income"><i class="bi bi-arrow-down-left" aria-hidden="true"></i></span>
+            <span class="reports-metric-label">Total Income</span>
+            <strong class="reports-metric-value"><span class="reports-metric-sign">{{ total_income_parts.sign }}</span><span class="reports-metric-currency">₹</span>{{ total_income_parts.amount }}</strong>
+        </article>
+        <article class="reports-metric">
+            <span class="reports-metric-icon reports-icon-expense"><i class="bi bi-arrow-up-right" aria-hidden="true"></i></span>
+            <span class="reports-metric-label">Total Expenses</span>
+            <strong class="reports-metric-value"><span class="reports-metric-sign">{{ total_expenses_parts.sign }}</span><span class="reports-metric-currency">₹</span>{{ total_expenses_parts.amount }}</strong>
+        </article>
+        <article class="reports-metric">
+            <span class="reports-metric-icon reports-icon-neutral"><i class="bi bi-wallet2" aria-hidden="true"></i></span>
+            <span class="reports-metric-label">Available Balance</span>
+            <strong class="reports-metric-value"><span class="reports-metric-sign">{{ available_balance_parts.sign }}</span><span class="reports-metric-currency">₹</span>{{ available_balance_parts.amount }}</strong>
+        </article>
+        <article class="reports-metric">
+            <span class="reports-metric-icon reports-icon-neutral"><i class="bi bi-receipt" aria-hidden="true"></i></span>
+            <span class="reports-metric-label">Transactions</span>
+            <strong class="reports-metric-value">{{ transaction_count }}</strong>
+        </article>
+    </section>
+
+    <section class="reports-filter-card transactions-glass" aria-label="Report filters" data-responsive-filter>
+        <button type="button" class="mobile-filter-toggle" data-responsive-filter-toggle aria-expanded="false" aria-controls="reportsResponsiveFilters"><i class="bi bi-funnel" aria-hidden="true"></i><span>Report filters</span></button>
+        <form method="get" action="{% url 'reports' %}" class="reports-filter-form" id="reportsResponsiveFilters" data-ajax-filter>
+            <div class="reports-filter-field">
+                <div class="transactions-filter-field transactions-filter-select" data-filter-select>
+                    <input type="hidden" id="transaction_type" name="transaction_type" value="{{ selected_type }}">
+                    <button type="button" class="transactions-filter-select-trigger" aria-label="Transaction type" aria-expanded="false" aria-controls="reportsTypeOptions">
+                        <span class="transactions-filter-select-value">{% if selected_type == 'income' %}Income{% elif selected_type == 'expense' %}Expense{% else %}All Types{% endif %}</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                    </button>
+                    <div class="transactions-filter-select-menu" id="reportsTypeOptions" role="listbox" aria-label="Transaction type" aria-hidden="true" inert>
+                        <button type="button" class="transactions-filter-select-option" data-value="" role="option" aria-selected="{% if not selected_type %}true{% else %}false{% endif %}">All Types</button>
+                        <button type="button" class="transactions-filter-select-option" data-value="income" role="option" aria-selected="{% if selected_type == 'income' %}true{% else %}false{% endif %}">Income</button>
+                        <button type="button" class="transactions-filter-select-option" data-value="expense" role="option" aria-selected="{% if selected_type == 'expense' %}true{% else %}false{% endif %}">Expense</button>
+                    </div>
+                </div>
+            </div>
+            <div class="reports-filter-field">
+                <div class="transactions-filter-field transactions-filter-select" data-filter-select>
+                    <input type="hidden" id="category" name="category" value="{{ selected_category }}">
+                    <button type="button" class="transactions-filter-select-trigger" aria-label="Category" aria-expanded="false" aria-controls="reportsCategoryOptions">
+                        <span class="transactions-filter-select-value">{% if selected_category %}{% for cat in categories %}{% if selected_category == cat.id|stringformat:"s" %}{{ cat.name }}{% endif %}{% endfor %}{% else %}All Categories{% endif %}</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                    </button>
+                    <div class="transactions-filter-select-menu" id="reportsCategoryOptions" role="listbox" aria-label="Category" aria-hidden="true" inert>
+                        <button type="button" class="transactions-filter-select-option" data-value="" role="option" aria-selected="{% if not selected_category %}true{% else %}false{% endif %}">All Categories</button>
+                        {% for cat in categories %}
+                            <button type="button" class="transactions-filter-select-option" data-value="{{ cat.id }}" role="option" aria-selected="{% if selected_category == cat.id|stringformat:"s" %}true{% else %}false{% endif %}">{{ cat.name }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <div class="transactions-date-picker transactions-filter-field" id="transactionsDatePicker">
+                <input type="hidden" id="start_date" name="start_date" value="{{ start_date }}">
+                <input type="hidden" id="end_date" name="end_date" value="{{ end_date }}">
+                <div class="transactions-date-range">
+                    <button type="button" class="transactions-date-range-trigger" id="transactionsDateRangeToggle" aria-expanded="false" aria-controls="transactionsDateRangePanel">
+                        <span class="transactions-date-range-value" id="transactionsDateRangeValue">Select date range</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>
+                    </button>
+                    <button type="button" class="transactions-date-clear" id="transactionsDateClear" aria-label="Clear selected dates" title="Clear dates" hidden>×</button>
+                </div>
+                <div class="transactions-date-range-panel" id="transactionsDateRangePanel" aria-hidden="true" inert>
+                    <div class="transactions-calendar-header">
+                        <button type="button" class="transactions-calendar-nav" data-calendar-month="previous" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button>
+                        <strong id="transactionsCalendarMonth" aria-live="polite"></strong>
+                        <button type="button" class="transactions-calendar-nav" data-calendar-month="next" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
+                    </div>
+                    <div class="transactions-calendar-weekdays" aria-hidden="true"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div>
+                    <div class="transactions-calendar-days" id="transactionsCalendarDays" role="grid" aria-label="Choose a date range"></div>
+                    <div class="transactions-calendar-footer">
+                        <span id="transactionsCalendarHint">Choose a start date</span>
+                        <button type="button" id="transactionsCalendarClear">Clear</button>
+                    </div>
+                </div>
+            </div>
+            <div class="reports-filter-field">
+                <div class="transactions-filter-field transactions-filter-select" data-filter-select>
+                    <input type="hidden" id="month" name="month" value="{{ selected_month|default_if_none:'' }}">
+                    <button type="button" class="transactions-filter-select-trigger" aria-label="Month" aria-expanded="false" aria-controls="reportsMonthOptions">
+                        <span class="transactions-filter-select-value">{% if selected_month %}{% for m_num, m_label in month_choices %}{% if selected_month == m_num %}{{ m_label }}{% endif %}{% endfor %}{% else %}All Months{% endif %}</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                    </button>
+                    <div class="transactions-filter-select-menu" id="reportsMonthOptions" role="listbox" aria-label="Month" aria-hidden="true" inert>
+                        <button type="button" class="transactions-filter-select-option" data-value="" role="option" aria-selected="{% if not selected_month %}true{% else %}false{% endif %}">All Months</button>
+                        {% for m_num, m_label in month_choices %}
+                            <button type="button" class="transactions-filter-select-option" data-value="{{ m_num }}" role="option" aria-selected="{% if selected_month == m_num %}true{% else %}false{% endif %}">{{ m_label }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <div class="reports-filter-field">
+                <div class="transactions-filter-field transactions-filter-select" data-filter-select>
+                    <input type="hidden" id="year" name="year" value="{{ selected_year|default_if_none:'' }}">
+                    <button type="button" class="transactions-filter-select-trigger" aria-label="Year" aria-expanded="false" aria-controls="reportsYearOptions">
+                        <span class="transactions-filter-select-value">{% if selected_year %}{{ selected_year }}{% else %}All Years{% endif %}</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                    </button>
+                    <div class="transactions-filter-select-menu" id="reportsYearOptions" role="listbox" aria-label="Year" aria-hidden="true" inert>
+                        <button type="button" class="transactions-filter-select-option" data-value="" role="option" aria-selected="{% if not selected_year %}true{% else %}false{% endif %}">All Years</button>
+                        {% for y in year_choices %}
+                            <button type="button" class="transactions-filter-select-option" data-value="{{ y }}" role="option" aria-selected="{% if selected_year == y %}true{% else %}false{% endif %}">{{ y }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <div class="reports-filter-actions">
+                <button type="submit" class="transactions-apply-btn">Apply</button>
+                {% if has_filters %}<a href="{% url 'reports' %}" class="transactions-clear-btn">Clear</a>{% endif %}
+            </div>
+        </form>
+    </section>
+
+    <section class="reports-chart-grid" aria-label="Analytics charts">
+        <article class="reports-card reports-chart-card reports-enter" aria-labelledby="monthlyChartHeading">
+            <div class="reports-card-heading">
+                <h2 id="monthlyChartHeading">Income vs Expense ({{ chart_year }})</h2>
+            </div>
+            {% if has_monthly_chart_data %}
+                <div class="chart-container reports-compare-chart" data-rupio-chart aria-busy="true">{% include 'tracker/report_income_expense_chart_skeleton.html' %}<canvas id="monthlyIncomeExpenseChart" aria-label="Monthly income compared with expenses"></canvas><div class="report-chart-load-error" data-rupio-chart-error hidden role="alert"><span>Income and expense chart could not load.</span><button type="button" data-rupio-chart-retry>Retry</button></div></div>
+            {% else %}
+                <div class="reports-empty-state"><i class="bi bi-bar-chart" aria-hidden="true"></i><p>No monthly income or expense data for {{ chart_year }}.</p></div>
+            {% endif %}
+        </article>
+
+        <article class="reports-card reports-chart-card reports-enter" aria-labelledby="categoryChartHeading">
+            <div class="reports-card-heading">
+                <h2 id="categoryChartHeading">Category-wise Expenses</h2>
+            </div>
+            {% if has_category_expenses %}
+                <div class="reports-category-chart-layout">
+                    <div class="chart-container reports-donut-chart" data-rupio-chart aria-busy="true">{% include 'tracker/report_donut_chart_skeleton.html' %}<canvas id="categoryExpenseChart" aria-label="Expense distribution by category"></canvas><div class="report-chart-load-error" data-rupio-chart-error hidden role="alert"><span>Category chart could not load.</span><button type="button" data-rupio-chart-retry>Retry</button></div></div>
+                    <ul class="reports-chart-legend" aria-label="Expense category percentages">
+                        {% for row in category_summary %}
+                            <li><span class="reports-legend-dot" data-index="{{ forloop.counter0 }}"></span><span class="reports-legend-name">{{ row.name }}</span><span class="reports-legend-percent">{{ row.percentage }}%</span></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% else %}
+                <div class="reports-empty-state"><i class="bi bi-pie-chart" aria-hidden="true"></i><p>No expense categories found for the selected filters.</p></div>
+            {% endif %}
+        </article>
+
+        <article class="reports-card reports-chart-card reports-trend-card reports-enter" aria-labelledby="trendChartHeading">
+            <div class="reports-card-heading">
+                <h2 id="trendChartHeading">Monthly Spending Trend ({{ chart_year }})</h2>
+            </div>
+            {% if has_expense_trend_data %}
+                <div class="chart-container reports-trend-chart" data-rupio-chart aria-busy="true">{% include 'tracker/report_trend_chart_skeleton.html' %}<canvas id="spendingTrendChart" aria-label="Monthly spending trend"></canvas><div class="report-chart-load-error" data-rupio-chart-error hidden role="alert"><span>Spending trend could not load.</span><button type="button" data-rupio-chart-retry>Retry</button></div></div>
+            {% else %}
+                <div class="reports-empty-state"><i class="bi bi-graph-up" aria-hidden="true"></i><p>No expense trend data available for {{ chart_year }}.</p></div>
+            {% endif %}
+        </article>
+    </section>
+
+    <section class="reports-summary-grid" aria-label="Financial summaries">
+        <article class="reports-card reports-summary-card reports-enter">
+            <div class="reports-card-heading"><h2>Daily Expense Summary</h2></div>
+            {% if daily_summary %}
+                <div class="table-responsive"><table class="table reports-table align-middle mb-0"><thead><tr><th>Date</th><th class="text-center">Transactions</th><th class="text-end">Total Expenses</th></tr></thead><tbody>
+                    {% for row in daily_summary %}<tr><td>{{ row.date|date:"d M Y" }}</td><td class="text-center reports-muted">{{ row.tx_count }}</td><td class="text-end">{{ row.total_expense_display }}</td></tr>{% endfor %}
+                </tbody></table></div>
+            {% else %}<div class="reports-empty-state reports-empty-compact"><i class="bi bi-calendar3" aria-hidden="true"></i><p>No daily expense records found for the selected filters.</p></div>{% endif %}
+        </article>
+
+        <article class="reports-card reports-summary-card reports-enter">
+            <div class="reports-card-heading"><h2>Category-wise Summary</h2></div>
+            {% if category_summary %}
+                <div class="table-responsive"><table class="table reports-table align-middle mb-0"><thead><tr><th>Category</th><th class="text-end">Total Expenses</th><th class="text-end">Share</th></tr></thead><tbody>
+                    {% for row in category_summary %}<tr><td>{{ row.name }}</td><td class="text-end">{{ row.total_display }}</td><td class="text-end reports-muted">{{ row.percentage }}%</td></tr>{% endfor %}
+                </tbody></table></div>
+            {% else %}<div class="reports-empty-state reports-empty-compact"><i class="bi bi-tags" aria-hidden="true"></i><p>No category expense records available.</p></div>{% endif %}
+        </article>
+
+        <article class="reports-card reports-summary-card reports-enter">
+            <div class="reports-card-heading"><h2>Monthly Summary ({{ chart_year }})</h2></div>
+            {% if monthly_summary %}
+                <div class="table-responsive"><table class="table reports-table align-middle mb-0"><thead><tr><th>Month</th><th class="text-end">Income</th><th class="text-end">Expenses</th><th class="text-end">Balance</th></tr></thead><tbody>
+                    {% for row in monthly_summary %}<tr><td>{{ row.month_name }}</td><td class="text-end">{{ row.income_display }}</td><td class="text-end">{{ row.expense_display }}</td><td class="text-end">{{ row.balance_display }}</td></tr>{% endfor %}
+                </tbody></table></div>
+            {% else %}<div class="reports-empty-state reports-empty-compact"><i class="bi bi-calendar-month" aria-hidden="true"></i><p>No monthly transactions found for {{ chart_year }}.</p></div>{% endif %}
+        </article>
+
+        <article class="reports-card reports-summary-card reports-enter">
+            <div class="reports-card-heading"><h2>Yearly Summary</h2></div>
+            {% if yearly_summary %}
+                <div class="table-responsive"><table class="table reports-table align-middle mb-0"><thead><tr><th>Year</th><th class="text-end">Income</th><th class="text-end">Expenses</th><th class="text-end">Balance</th></tr></thead><tbody>
+                    {% for row in yearly_summary %}<tr><td>{{ row.year }}</td><td class="text-end">{{ row.income_display }}</td><td class="text-end">{{ row.expense_display }}</td><td class="text-end">{{ row.balance_display }}</td></tr>{% endfor %}
+                </tbody></table></div>
+            {% else %}<div class="reports-empty-state reports-empty-compact"><i class="bi bi-calendar-range" aria-hidden="true"></i><p>No yearly records available for the selected filters.</p></div>{% endif %}
+        </article>
+    </section>
+</div>
+
+{{ monthly_chart_data|json_script:"monthly-chart-data" }}
+{{ category_chart_data|json_script:"category-chart-data" }}
+{{ trend_chart_data|json_script:"trend-chart-data" }}
+{% endblock %}

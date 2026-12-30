@@ -1,0 +1,29 @@
+<div class="rupio-notification" data-notification-bell data-notification-user="{{ request.user.pk }}">
+    <button type="button" class="rupio-notification-trigger" aria-label="Notifications" aria-expanded="false" aria-controls="rupioNotificationPanel-{{ notification_instance|default:request.resolver_match.url_name }}" data-notification-trigger>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
+            <path d="M10 21h4"></path>
+        </svg>
+        <span class="rupio-notification-dot" data-notification-dot hidden></span>
+    </button>
+    <section class="rupio-notification-panel" id="rupioNotificationPanel-{{ notification_instance|default:request.resolver_match.url_name }}" aria-label="Notifications" aria-hidden="true" inert data-notification-panel>
+        <header class="rupio-notification-panel-header">
+            <h2>Alerts</h2>
+            <button type="button" data-notification-mark-read>Mark all as read</button>
+        </header>
+        <div class="rupio-notification-list" data-notification-list>
+            {% for message in messages %}
+                <article class="rupio-notification-item" data-notification-item data-notification-key="{{ message.level_tag }}-{{ forloop.counter }}-{{ message|slugify }}">
+                    <span class="rupio-notification-status" aria-hidden="true"></span>
+                    <div class="rupio-notification-copy">
+                        <strong>{% if message.level_tag == 'success' %}Success{% elif message.level_tag == 'error' %}Something went wrong{% elif message.level_tag == 'warning' %}Please note{% else %}Notification{% endif %}</strong>
+                        <p>{{ message }}</p>
+                        <time>Just now</time>
+                    </div>
+                </article>
+            {% empty %}
+                <p class="rupio-notification-empty">You're all caught up.</p>
+            {% endfor %}
+        </div>
+    </section>
+</div>

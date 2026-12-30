@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+
+{% block title %}Budget | Rupio{% endblock %}
+
+{% block content %}
+<div class="budget-page">
+    <header class="budget-page-header">
+        <h1>Budget Management</h1>
+        <div class="budget-page-actions">
+            <form method="get" action="{% url 'budget' %}" class="budget-header-filters" aria-label="Choose budget month and year" data-ajax-filter>
+                <div class="transactions-filter-field transactions-filter-select budget-period-select budget-period-select-month" data-filter-select>
+                    <input type="hidden" name="month" value="{{ selected_month }}">
+                    <button type="button" class="transactions-filter-select-trigger" aria-label="Month" aria-haspopup="listbox" aria-expanded="false" aria-controls="budgetMonthOptions">
+                        <span class="budget-period-trigger-value"><i class="bi bi-calendar3" aria-hidden="true"></i><span class="transactions-filter-select-value">{{ month_name }}</span></span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                    </button>
+                    <div class="transactions-filter-select-menu budget-period-menu" id="budgetMonthOptions" role="listbox" aria-label="Month" aria-hidden="true" inert>
+                        {% for m_num, m_label in month_choices %}
+                            <button type="button" class="transactions-filter-select-option" data-value="{{ m_num }}" role="option" aria-selected="{% if selected_month == m_num %}true{% else %}false{% endif %}">{{ m_label }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="transactions-filter-field transactions-filter-select budget-period-select budget-period-select-year" data-filter-select>
+                    <input type="hidden" name="year" value="{{ selected_year }}">
+                    <button type="button" class="transactions-filter-select-trigger" aria-label="Year" aria-haspopup="listbox" aria-expanded="false" aria-controls="budgetYearOptions">
+                        <span class="transactions-filter-select-value">{{ selected_year }}</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                    </button>
+                    <div class="transactions-filter-select-menu budget-period-menu" id="budgetYearOptions" role="listbox" aria-label="Year" aria-hidden="true" inert>
+                        {% for y in year_choices %}
+                            <button type="button" class="transactions-filter-select-option" data-value="{{ y }}" role="option" aria-selected="{% if selected_year == y %}true{% else %}false{% endif %}">{{ y }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <button type="submit" class="budget-primary-button budget-apply-button">Apply</button>
+            </form>
+            <div class="rupio-page-header-actions">
+                {% include 'includes/notification_bell.html' %}
+                <a href="{% url 'categories' %}" class="budget-categories-quicklink"><i class="bi bi-tags" aria-hidden="true"></i><span>Categories</span></a>
+                <a href="{% url 'add_category' %}" class="budget-secondary-button budget-add-category-button">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Add Category</span>
+                </a>
+                <a href="{% url 'set_budget' %}?month={{ selected_month }}&amp;year={{ selected_year }}" class="budget-primary-button">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i><span>Set Budget</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    {% if overall_summary and overall_summary.is_exceeded or exceeded_categories %}
+        <div class="budget-alert" role="alert">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            <div>
+                <strong>Budget Alert for {{ month_name }} {{ selected_year }}:</strong>
+                {% if overall_summary and overall_summary.is_exceeded %}
+                    Your overall monthly expenses exceeded the budget by {{ overall_summary.exceeded_display }}.
+                {% endif %}
+                {% if exceeded_categories %}
+                    Spending exceeded budget in: <strong>{{ exceeded_categories|join:", " }}</strong>.
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+
+    <section class="budget-surface budget-overview" aria-labelledby="overallBudgetHeading">
+        <header class="budget-surface-header">
+            <div>
+                <h2 id="overallBudgetHeading">Overall Monthly Budget <span>&mdash; {{ month_name }} {{ selected_year }}</span></h2>
+            </div>
+            {% if overall_summary %}
+                <div class="budget-surface-actions">
+                    <a href="{% url 'set_budget' %}?budget={{ overall_summary.budget.pk }}" class="budget-secondary-button"><i class="bi bi-pencil" aria-hidden="true"></i><span>Edit Budget</span></a>
+                    <a href="{% url 'delete_budget' overall_summary.budget.pk %}" class="budget-secondary-button budget-danger-action"><i class="bi bi-trash" aria-hidden="true"></i><span>Delete</span></a>
+                </div>
+            {% else %}
+                <a href="{% url 'set_budget' %}?month={{ selected_month }}&amp;year={{ selected_year }}" class="budget-secondary-button"><i class="bi bi-plus-lg" aria-hidden="true"></i><span>Set Overall Budget</span></a>
+            {% endif %}
+        </header>
+
+        {% if overall_summary %}
+            <div class="budget-overview-stats">
+                <article class="budget-overview-stat">
+                    <span class="budget-stat-icon budget-stat-icon-neutral" aria-hidden="true"><i class="bi bi-wallet2"></i></span>
+                    <span class="budget-stat-label">Monthly Budget</span>
+                    <strong class="budget-stat-value">{{ overall_summary.budget_display }}</strong>
+                </article>
+                <article class="budget-overview-stat">
+                    <span class="budget-stat-icon budget-stat-icon-expense" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
+                    <span class="budget-stat-label">Total Expenses</span>
+                    <strong class="budget-stat-value">{{ overall_summary.spent_display }}</strong>
+                </article>
+                <article class="budget-overview-stat">
+                    <span class="budget-stat-icon budget-stat-icon-income" aria-hidden="true"><i class="bi bi-arrow-down-left"></i></span>
+                    <span class="budget-stat-label">Remaining Budget</span>
+                    <strong class="budget-stat-value">{{ overall_summary.remaining_display }}</strong>
+                </article>
+                <article class="budget-overview-stat">
+                    <span class="budget-stat-icon budget-stat-icon-neutral" aria-hidden="true"><i class="bi bi-speedometer2"></i></span>
+                    <span class="budget-stat-label">Usage Percentage</span>
+                    <strong class="budget-stat-value">{{ overall_summary.percentage }}%</strong>
+                    <span class="budget-status-pill {% if overall_summary.is_exceeded %}budget-status-exceeded{% elif overall_summary.status == 'near_limit' %}budget-status-near{% else %}budget-status-within{% endif %}">{{ overall_summary.status_label }}</span>
+                </article>
+            </div>
+
+            <div class="budget-progress" role="progressbar" aria-label="Monthly budget usage" aria-valuenow="{{ overall_summary.progress_width }}" aria-valuemin="0" aria-valuemax="100" style="--budget-progress: {{ overall_summary.progress_width }}%">
+                <span></span>
+            </div>
+            <p class="budget-progress-message {% if overall_summary.is_exceeded %}budget-message-exceeded{% endif %}">
+                {% if overall_summary.is_exceeded %}
+                    You are over budget &middot; {{ overall_summary.exceeded_display }} exceeded
+                {% else %}
+                    You are within your budget &middot; {{ overall_summary.remaining_display }} remaining
+                {% endif %}
+            </p>
+        {% else %}
+            <div class="budget-empty-state">
+                <span class="budget-empty-icon" aria-hidden="true"><i class="bi bi-piggy-bank"></i></span>
+                <div>
+                    <h3>No overall budget set for {{ month_name }} {{ selected_year }}</h3>
+                </div>
+                <a href="{% url 'set_budget' %}?month={{ selected_month }}&amp;year={{ selected_year }}" class="budget-secondary-button"><i class="bi bi-plus-lg" aria-hidden="true"></i><span>Set Overall Budget</span></a>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="budget-surface budget-category-section" aria-labelledby="categoryBudgetsHeading">
+        <header class="budget-surface-header">
+            <div>
+                <h2 id="categoryBudgetsHeading">Category-wise Budgets <span>&mdash; {{ month_name }} {{ selected_year }}</span></h2>
+            </div>
+            <a href="{% url 'set_budget' %}?month={{ selected_month }}&amp;year={{ selected_year }}" class="budget-secondary-button"><i class="bi bi-plus-lg" aria-hidden="true"></i><span>Add Category Budget</span></a>
+        </header>
+
+        {% if category_budget_items %}
+            <div class="budget-category-grid">
+                {% for item in category_budget_items %}
+                    <article class="budget-category-card" style="--budget-progress: {{ item.progress_width }}%">
+                        <header class="budget-category-heading">
+                            <span class="budget-category-icon" aria-hidden="true"><i class="bi {{ item.icon_class }}"></i></span>
+                            <div class="budget-category-title">
+                                <h3 title="{{ item.category.name }}">{{ item.category.name }}</h3>
+                            </div>
+                            <details class="transaction-actions budget-category-actions">
+                                <summary aria-label="Actions for {{ item.category.name }}" aria-expanded="false"><i class="bi bi-three-dots" aria-hidden="true"></i></summary>
+                                <div class="transaction-actions-menu">
+                                    <a href="{% url 'set_budget' %}?budget={{ item.budget.pk }}"><i class="bi bi-pencil" aria-hidden="true"></i><span>Edit Budget</span></a>
+                                    <a href="{% url 'delete_budget' item.budget.pk %}" class="transaction-action-delete"><i class="bi bi-trash" aria-hidden="true"></i><span>Delete Budget</span></a>
+                                </div>
+                            </details>
+                        </header>
+                        <p class="budget-category-amount"><strong>{{ item.spent_compact_display }}</strong><span>/ {{ item.budget_compact_display }}</span></p>
+                        <div class="budget-category-progress" role="progressbar" aria-label="{{ item.category.name }} budget usage" aria-valuenow="{{ item.progress_width }}" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+                        <p class="budget-category-meta">
+                            <span>{{ item.percentage_display }}% used</span><span aria-hidden="true">&middot;</span>
+                            {% if item.is_exceeded %}<span>{{ item.exceeded_compact_display }} over</span>{% else %}<span>{{ item.remaining_compact_display }} left</span>{% endif %}
+                        </p>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="budget-empty-state budget-category-empty">
+                <span class="budget-empty-icon" aria-hidden="true"><i class="bi bi-tags"></i></span>
+                <div>
+                    <h3>No category budgets set for {{ month_name }} {{ selected_year }}</h3>
+                </div>
+                <a href="{% url 'set_budget' %}?month={{ selected_month }}&amp;year={{ selected_year }}" class="budget-secondary-button"><i class="bi bi-plus-lg" aria-hidden="true"></i><span>Set Budget</span></a>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+<div class="admin-user-form-overlay" id="adminUserFormOverlay" data-user-form-mode="{{ user_form_mode }}" {% if not user_form_open %}hidden{% endif %}>
+  <section class="admin-user-form-dialog" role="dialog" aria-modal="true" aria-labelledby="adminUserFormTitle" tabindex="-1">
+    <header class="admin-user-form-header">
+      {% if user_form_mode == 'edit' %}<span class="admin-user-form-avatar">{% if edit_target.account_preferences.profile_photo %}<img src="{{ edit_target.account_preferences.profile_photo.url }}" alt="">{% else %}{{ edit_target.first_name|first|default:edit_target.username|first|upper }}{% endif %}</span>{% endif %}
+      <div>
+        <span class="admin-user-form-eyebrow">ACCOUNT MANAGEMENT</span>
+        <h2 id="adminUserFormTitle">{% if user_form_mode == 'edit' %}Edit user{% else %}Add user{% endif %}</h2>
+        <p>{% if user_form_mode == 'edit' %}Update profile details and permissions.{% else %}Create a new member account.{% endif %}</p>
+      </div>
+      <a class="admin-user-form-close" href="{% url 'adminpanel:users' %}" data-user-form-close aria-label="Close form">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </a>
+    </header>
+    {% if user_form.non_field_errors %}<div class="admin-user-form-errors" role="alert">{{ user_form.non_field_errors|join:', ' }}</div>{% endif %}
+    <form method="post" action="{% if user_form_mode == 'edit' %}{% url 'adminpanel:user_edit' edit_target.pk %}{% else %}{% url 'adminpanel:user_create' %}{% endif %}" class="admin-user-form">
+      {% csrf_token %}
+      {% for hidden in user_form.hidden_fields %}{{ hidden }}{% endfor %}
+      <div class="admin-user-form-grid">
+        {% for field in user_form.visible_fields %}
+          {% if field.field.widget.input_type == 'checkbox' %}
+            <label class="admin-user-check-field">{{ field }}<span class="admin-user-toggle-copy"><strong>{{ field.label }}</strong>{% if field.name == 'is_active' %}<small>Allow sign in</small>{% elif field.name == 'is_staff' %}<small>Admin console access</small>{% endif %}</span><span class="admin-user-switch" aria-hidden="true"><i></i></span>{% if field.errors %}<small class="admin-user-field-error">{{ field.errors|join:', ' }}</small>{% endif %}</label>
+          {% else %}
+            <label class="admin-user-field {% if field.field.widget.input_type == 'password' %}is-password{% endif %} {% if user_form_mode == 'edit' and field.name == 'phone' %}is-wide{% endif %}" for="{{ field.id_for_label }}"><span>{{ field.label }}</span><span class="admin-user-input-wrap">
+              {% if field.name == 'username' %}<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>
+              {% elif field.name == 'full_name' or field.name == 'first_name' or field.name == 'last_name' %}<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>
+              {% elif field.name == 'email' %}<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
+              {% elif field.name == 'phone' %}<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10 5h4m-3 13h2"/></svg>
+              {% elif field.name == 'password1' %}<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              {% endif %}{{ field }}{% if field.name == 'password1' %}<button type="button" class="admin-user-password-toggle" data-password-target="{{ field.id_for_label }}" aria-label="Show password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/><path class="admin-eye-slash" d="m4 4 16 16"/></svg></button>{% endif %}
+            </span>{% if field.name == 'password1' %}<span class="admin-user-password-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span>{% endif %}{% if field.errors %}<small class="admin-user-field-error">{{ field.errors|join:', ' }}</small>{% endif %}</label>
+          {% endif %}
+        {% endfor %}
+      </div>
+      <footer class="admin-user-form-actions">
+        <a class="button" href="{% url 'adminpanel:users' %}" data-user-form-close>Cancel</a>
+        <button class="button primary" type="submit">{% if user_form_mode == 'edit' %}Save changes{% else %}Create user{% endif %}</button>
+      </footer>
+    </form>
+  </section>
+</div>

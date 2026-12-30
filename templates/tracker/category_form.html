@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if is_edit %}Edit Category{% else %}Add Category{% endif %} | Rupio{% endblock %}
+
+{% block content %}
+<div class="glass-modal-standalone">
+    <div class="glass-modal glass-modal--md"
+         data-glass-modal-fragment
+         data-modal-title="{% if is_edit %}Edit Category{% else %}Add Category{% endif %}"
+         data-modal-icon="category"
+         data-modal-size="md">
+        <div class="glass-modal-header">
+            <div class="glass-modal-heading">
+                <span class="glass-modal-icon glass-modal-icon--neutral" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"></path>
+                        <path d="M7 7h.01"></path>
+                    </svg>
+                </span>
+                <div class="glass-modal-heading-text">
+                    <h1 class="glass-modal-title">{% if is_edit %}Edit Category{% else %}Add Category{% endif %}</h1>
+                </div>
+            </div>
+            <a href="{% url 'categories' %}" class="glass-modal-close" aria-label="Back to categories">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                    <path d="m18 6-12 12M6 6l12 12"></path>
+                </svg>
+            </a>
+        </div>
+
+        <div class="glass-modal-body" data-glass-modal-body>
+            {% if is_edit and has_transactions %}
+                <div class="glass-modal-notice glass-modal-notice--neutral" role="alert">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5m0-8h.01"></path></svg>
+                    <span>This category is used by existing transactions, so its type cannot be changed.</span>
+                </div>
+            {% endif %}
+
+            {% if form.non_field_errors %}
+                <div class="glass-modal-error-banner" role="alert">
+                    {% for error in form.non_field_errors %}
+                        <div>{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <form method="post" action="{{ request.get_full_path }}" novalidate class="glass-modal-form" data-glass-modal-form>
+                {% csrf_token %}
+
+                <div class="glass-form-field">
+                    <label for="{{ form.name.id_for_label }}" class="glass-form-label">Category Name</label>
+                    {{ form.name }}
+                    {% if form.name.errors %}
+                        <div class="glass-field-error">{{ form.name.errors|join:", " }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="glass-form-field">
+                    <label for="{{ form.category_type.id_for_label }}" class="glass-form-label">Category Type</label>
+                    {{ form.category_type }}
+                    {% if form.category_type.errors %}
+                        <div class="glass-field-error">{{ form.category_type.errors|join:", " }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="glass-modal-actions">
+                    <a href="{% url 'categories' %}" class="glass-btn-secondary" data-glass-modal-cancel>Cancel</a>
+                    <button type="submit" class="glass-btn-primary">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>
+                        <span>{% if is_edit %}Update Category{% else %}Save Category{% endif %}</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

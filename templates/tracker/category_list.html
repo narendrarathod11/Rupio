@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+
+{% block title %}Categories | Rupio{% endblock %}
+
+{% block content %}
+<div class="categories-page">
+    <header class="categories-page-header">
+        <h1>Categories</h1>
+        <div class="rupio-page-header-actions">
+            {% include 'includes/notification_bell.html' %}
+            <a href="{% url 'add_category' %}" class="categories-primary-action">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                <span>Add Category</span>
+            </a>
+        </div>
+    </header>
+
+    <section class="categories-summary" aria-label="Category statistics">
+        <article class="categories-summary-item">
+            <span class="categories-summary-icon categories-summary-icon-total" aria-hidden="true"><i class="bi bi-tags"></i></span>
+            <span class="categories-summary-label">Total Categories</span>
+            <strong class="categories-summary-value">{{ total_categories }}</strong>
+        </article>
+        <article class="categories-summary-item categories-summary-item-income">
+            <span class="categories-summary-icon" aria-hidden="true"><i class="bi bi-arrow-down-left"></i></span>
+            <span class="categories-summary-label">Income Categories</span>
+            <strong class="categories-summary-value">{{ income_count }}</strong>
+        </article>
+        <article class="categories-summary-item categories-summary-item-expense">
+            <span class="categories-summary-icon" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
+            <span class="categories-summary-label">Expense Categories</span>
+            <strong class="categories-summary-value">{{ expense_count }}</strong>
+        </article>
+    </section>
+
+    <section class="categories-filter-card" aria-label="Search and filter categories" data-responsive-filter>
+        <button type="button" class="mobile-filter-toggle" data-responsive-filter-toggle aria-expanded="false" aria-controls="categoriesResponsiveFilters"><i class="bi bi-funnel" aria-hidden="true"></i><span>Search and filter</span></button>
+        <form method="get" action="{% url 'categories' %}" class="categories-filter-form" id="categoriesResponsiveFilters" data-ajax-filter>
+            <div class="categories-search-field">
+                <label class="visually-hidden" for="search">Search categories</label>
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" id="search" name="search" value="{{ search_query }}" placeholder="Search categories...">
+            </div>
+
+            <div class="transactions-filter-field transactions-filter-select categories-type-select" data-filter-select>
+                <input type="hidden" id="category_type" name="category_type" value="{{ selected_type }}">
+                <button type="button" class="transactions-filter-select-trigger" aria-label="Category type" aria-haspopup="listbox" aria-expanded="false" aria-controls="categoryTypeOptions">
+                    <span class="transactions-filter-select-value">{% if selected_type == 'income' %}Income{% elif selected_type == 'expense' %}Expense{% else %}All Types{% endif %}</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                </button>
+                <div class="transactions-filter-select-menu" id="categoryTypeOptions" role="listbox" aria-label="Category type" aria-hidden="true" inert>
+                    <button type="button" class="transactions-filter-select-option" data-value="" role="option" aria-selected="{% if not selected_type %}true{% else %}false{% endif %}">
+                        <span class="category-option-indicator category-option-all" aria-hidden="true"><i class="bi bi-check-lg"></i></span><span>All Types</span>
+                    </button>
+                    <button type="button" class="transactions-filter-select-option" data-value="income" role="option" aria-selected="{% if selected_type == 'income' %}true{% else %}false{% endif %}">
+                        <span class="category-option-indicator category-option-income" aria-hidden="true"><i class="bi bi-arrow-down-left"></i></span><span>Income</span>
+                    </button>
+                    <button type="button" class="transactions-filter-select-option" data-value="expense" role="option" aria-selected="{% if selected_type == 'expense' %}true{% else %}false{% endif %}">
+                        <span class="category-option-indicator category-option-expense" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span><span>Expense</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="categories-filter-actions">
+                {% if has_filters %}<a class="categories-clear-action" href="{% url 'categories' %}">Clear</a>{% endif %}
+                <button type="submit" class="categories-apply-action"><i class="bi bi-funnel" aria-hidden="true"></i><span>Apply Filters</span></button>
+            </div>
+        </form>
+    </section>
+
+    {% if selected_type != 'expense' %}
+        <section class="category-section" aria-labelledby="incomeCategoriesHeading">
+            <header class="category-section-header">
+                <div class="category-section-heading">
+                    <span class="category-section-icon category-section-icon-income" aria-hidden="true"><i class="bi bi-arrow-down-left"></i></span>
+                    <div>
+                        <h2 id="incomeCategoriesHeading">Income Categories</h2>
+                    </div>
+                </div>
+                <a href="{% url 'add_category' %}?type=income" class="category-add-action" aria-label="Add income category"><i class="bi bi-plus-lg" aria-hidden="true"></i><span>Add Income Category</span></a>
+            </header>
+
+            {% if income_categories %}
+                <div class="category-grid">
+                    {% for category in income_categories %}
+                        <article class="category-item category-item-income">
+                            <div class="category-item-heading">
+                                <span class="category-item-icon" aria-hidden="true"><i class="bi {{ category.icon_class }}"></i></span>
+                                <div class="category-item-copy">
+                                    <h3 title="{{ category.name }}">{{ category.name }}</h3>
+                                    <p class="category-item-meta">Income · {{ category.transaction_count }} transaction{{ category.transaction_count|pluralize }}</p>
+                                </div>
+                                <details class="transaction-actions category-item-actions">
+                                    <summary aria-label="Actions for {{ category.name }}" aria-expanded="false"><i class="bi bi-three-dots" aria-hidden="true"></i></summary>
+                                    <div class="transaction-actions-menu category-item-menu">
+                                        <a href="{% url 'edit_category' category.pk %}"><i class="bi bi-pencil" aria-hidden="true"></i><span>Edit</span></a>
+                                        <a href="{% url 'delete_category' category.pk %}" class="transaction-action-delete"><i class="bi bi-trash" aria-hidden="true"></i><span>Delete</span></a>
+                                    </div>
+                                </details>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="category-empty-state">
+                    <i class="bi bi-tags" aria-hidden="true"></i>
+                    {% if has_filters %}
+                        <p>No income categories match your search or filter.</p>
+                    {% else %}
+                        <p>You do not have any income categories yet.</p>
+                        <a href="{% url 'add_category' %}?type=income" class="category-empty-action">Add Income Category</a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </section>
+    {% endif %}
+
+    {% if selected_type != 'income' %}
+        <section class="category-section" aria-labelledby="expenseCategoriesHeading">
+            <header class="category-section-header">
+                <div class="category-section-heading">
+                    <span class="category-section-icon category-section-icon-expense" aria-hidden="true"><i class="bi bi-arrow-up-right"></i></span>
+                    <div>
+                        <h2 id="expenseCategoriesHeading">Expense Categories</h2>
+                    </div>
+                </div>
+                <a href="{% url 'add_category' %}?type=expense" class="category-add-action" aria-label="Add expense category"><i class="bi bi-plus-lg" aria-hidden="true"></i><span>Add Expense Category</span></a>
+            </header>
+
+            {% if expense_categories %}
+                <div class="category-grid">
+                    {% for category in expense_categories %}
+                        <article class="category-item category-item-expense">
+                            <div class="category-item-heading">
+                                <span class="category-item-icon" aria-hidden="true"><i class="bi {{ category.icon_class }}"></i></span>
+                                <div class="category-item-copy">
+                                    <h3 title="{{ category.name }}">{{ category.name }}</h3>
+                                    <p class="category-item-meta">Expense · {{ category.transaction_count }} transaction{{ category.transaction_count|pluralize }}</p>
+                                </div>
+                                <details class="transaction-actions category-item-actions">
+                                    <summary aria-label="Actions for {{ category.name }}" aria-expanded="false"><i class="bi bi-three-dots" aria-hidden="true"></i></summary>
+                                    <div class="transaction-actions-menu category-item-menu">
+                                        <a href="{% url 'edit_category' category.pk %}"><i class="bi bi-pencil" aria-hidden="true"></i><span>Edit</span></a>
+                                        <a href="{% url 'delete_category' category.pk %}" class="transaction-action-delete"><i class="bi bi-trash" aria-hidden="true"></i><span>Delete</span></a>
+                                    </div>
+                                </details>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="category-empty-state">
+                    <i class="bi bi-tags" aria-hidden="true"></i>
+                    {% if has_filters %}
+                        <p>No expense categories match your search or filter.</p>
+                    {% else %}
+                        <p>You do not have any expense categories yet.</p>
+                        <a href="{% url 'add_category' %}?type=expense" class="category-empty-action">Add Expense Category</a>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </section>
+    {% endif %}
+</div>
+{% endblock %}

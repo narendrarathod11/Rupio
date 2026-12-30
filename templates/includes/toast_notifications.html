@@ -1,0 +1,28 @@
+{% if messages %}
+<div class="rupio-toast-region" id="rupioToastRegion" aria-label="Notifications" aria-live="polite" aria-relevant="additions">
+    {% for message in messages %}
+        <article class="rupio-toast rupio-toast--{% if 'update' in message.tags %}update{% else %}{{ message.level_tag }}{% endif %}" data-toast data-timeout="{% if message.level_tag == 'error' %}6000{% else %}4500{% endif %}" role="{% if message.level_tag == 'error' %}alert{% else %}status{% endif %}" aria-atomic="true">
+            <div class="rupio-toast-icon" aria-hidden="true">
+                {% if 'update' in message.tags %}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m12 7 1.5 3.5L17 12l-3.5 1.5L12 17l-1.5-3.5L7 12l3.5-1.5L12 7Z"></path></svg>
+                {% elif message.level_tag == 'success' %}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m8 12 2.5 2.5L16 9"></path></svg>
+                {% elif message.level_tag == 'error' %}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="m15 9-6 6m0-6 6 6"></path></svg>
+                {% elif message.level_tag == 'warning' %}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5m0 3h.01"></path></svg>
+                {% else %}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5m0-8h.01"></path></svg>
+                {% endif %}
+            </div>
+            <div class="rupio-toast-copy">
+                <strong class="rupio-toast-title">{% if 'update' in message.tags %}Application update{% elif message.level_tag == 'success' %}Success{% elif message.level_tag == 'error' %}Something went wrong{% elif message.level_tag == 'warning' %}Please note{% else %}Information{% endif %}</strong>
+                <p class="rupio-toast-message">{{ message }}</p>
+            </div>
+            <button class="rupio-toast-close" type="button" data-toast-close aria-label="Dismiss notification">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"></path></svg>
+            </button>
+        </article>
+    {% endfor %}
+</div>
+{% endif %}

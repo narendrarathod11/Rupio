@@ -1,0 +1,240 @@
+{% extends 'base.html' %}
+
+{% block title %}Profile | Rupio{% endblock %}
+
+{% block content %}
+<div class="profile-page" data-preferred-currency="{{ profile_preferences.preferred_currency }}" data-preferences-created="{{ profile_preferences_created|yesno:'true,false' }}">
+    <header class="profile-page-header">
+        <div>
+            <h1>Profile</h1>
+        </div>
+        <div class="profile-header-actions">
+            <button type="button" class="profile-pill-button profile-outline-button" data-glass-modal-template="profileEditModalTemplate">
+                <i class="bi bi-pencil" aria-hidden="true"></i><span>Edit Profile</span>
+            </button>
+            <a href="{% url 'change_password' %}" class="profile-pill-button profile-outline-button profile-password-link">
+                <i class="bi bi-shield-lock" aria-hidden="true"></i><span>Change Password</span>
+            </a>
+            {% include 'includes/notification_bell.html' %}
+        </div>
+    </header>
+
+    <section class="profile-card profile-account-card" aria-labelledby="profileAccountHeading">
+        <h2 class="visually-hidden" id="profileAccountHeading">Account summary</h2>
+        <div class="profile-account-top">
+            <div class="profile-account-identity">
+                {% if profile_photo %}<img class="profile-account-avatar" src="{{ profile_photo.url }}" alt="Profile photo">{% else %}<span class="profile-account-avatar" aria-hidden="true">{{ profile_initials }}</span>{% endif %}
+                <div class="profile-account-name-block">
+                    <h2>{{ profile_full_name }}</h2>
+                    <p>@{{ request.user.username }} <span aria-hidden="true">·</span> Rupio Account</p>
+                </div>
+            </div>
+            <div class="profile-account-statuses">
+                <span class="profile-member-pill">Member since {{ profile_member_since|date:'M Y' }}</span>
+            </div>
+        </div>
+        <div class="profile-account-details">
+            <div><span>Username</span><strong>{{ request.user.username }}</strong></div>
+            <div><span>Full Name</span><strong>{{ profile_full_name }}</strong></div>
+            <div><span>Email Address</span><strong title="{{ request.user.email }}">{{ request.user.email|default:'Not set' }}</strong></div>
+            <div><span>Phone</span><strong>{{ phone_value|default:'Not set' }}</strong></div>
+            <div><span>Currency</span><strong data-profile-currency-summary><span class="profile-account-currency-symbol" data-profile-currency-symbol>{% if profile_preferences.preferred_currency == 'USD' %}${% elif profile_preferences.preferred_currency == 'EUR' %}€{% elif profile_preferences.preferred_currency == 'GBP' %}£{% elif profile_preferences.preferred_currency == 'JPY' %}¥{% elif profile_preferences.preferred_currency == 'AUD' %}A${% else %}₹{% endif %}</span> <span data-profile-currency-code>{{ profile_preferences.preferred_currency }}</span></strong></div>
+        </div>
+    </section>
+
+    <div class="profile-main-grid">
+        <section class="profile-card profile-edit-card" aria-labelledby="updateProfileHeading">
+            <header class="profile-card-heading profile-card-heading--row">
+                <div>
+                    <h2 id="updateProfileHeading">Personal Information</h2>
+                </div>
+                <button type="button" class="profile-pill-button profile-primary-button" data-glass-modal-template="profileEditModalTemplate">
+                    <i class="bi bi-pencil" aria-hidden="true"></i><span>Update Profile</span>
+                </button>
+            </header>
+            <div class="profile-summary-list">
+                <div class="profile-summary-item">
+                    <span>First Name</span>
+                    <strong>{{ request.user.first_name|default:'Not set' }}</strong>
+                </div>
+                <div class="profile-summary-item">
+                    <span>Last Name</span>
+                    <strong>{{ request.user.last_name|default:'Not set' }}</strong>
+                </div>
+                <div class="profile-summary-item">
+                    <span>Email Address</span>
+                    <strong>{{ request.user.email|default:'Not set' }}</strong>
+                </div>
+                <div class="profile-summary-item">
+                    <span>Phone</span>
+                    <strong>{{ phone_value|default:'Not set' }}</strong>
+                </div>
+            </div>
+        </section>
+
+        <section class="profile-card profile-preferences-card" aria-labelledby="profilePreferencesHeading">
+            <header class="profile-card-heading profile-card-heading--row">
+                <div>
+                    <h2 id="profilePreferencesHeading">Preferences</h2>
+                </div>
+                <button type="button" class="profile-pill-button profile-outline-button" data-glass-modal-template="profilePreferencesModalTemplate">
+                    <i class="bi bi-sliders" aria-hidden="true"></i><span>Edit</span>
+                </button>
+            </header>
+            <div class="profile-summary-list">
+                <div class="profile-summary-item">
+                    <span>Default Currency</span>
+                    <strong>{{ profile_preferences.preferred_currency }}</strong>
+                </div>
+                <div class="profile-summary-item">
+                    <span>Budget Alerts</span>
+                    <strong>{% if profile_preferences.budget_alerts %}Enabled (at 80%){% else %}Disabled{% endif %}</strong>
+                </div>
+                <div class="profile-summary-item">
+                    <span>Weekly Digest</span>
+                    <strong>{% if profile_preferences.weekly_digest %}Every Sunday{% else %}Disabled{% endif %}</strong>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <section class="profile-card profile-security-card" aria-labelledby="profileSecurityHeading">
+        <header class="profile-card-heading">
+            <h2 id="profileSecurityHeading">Security &amp; Data</h2>
+        </header>
+        <div class="profile-security-row">
+            <div>
+                <strong>Active Session</strong>
+                <p>{{ profile_session_device }} <span aria-hidden="true">·</span> Current <span class="profile-status-pill profile-session-status">Active</span></p>
+            </div>
+            <button type="button" class="profile-pill-button profile-outline-button" data-glass-modal-template="rupioSignOutModalTemplate">Sign out</button>
+        </div>
+        <div class="profile-security-row profile-data-row">
+            <div>
+                <strong>Data &amp; Account</strong>
+            </div>
+            <div class="profile-data-actions">
+                <a href="{% url 'export_account_data' %}" class="profile-pill-button profile-outline-button" download="rupio-account-data.json"><i class="bi bi-download" aria-hidden="true"></i><span>Export Data</span></a>
+                <button type="button" class="profile-pill-button profile-delete-button" data-glass-modal-template="profileDeleteModalTemplate">Delete Account</button>
+            </div>
+        </div>
+    </section>
+
+    <template id="profileEditModalTemplate"
+              data-modal-title="Update Profile"
+              data-modal-icon="user"
+              data-modal-size="md"
+              {% if form.errors %}data-auto-open-modal="true" data-has-errors="true"{% endif %}>
+        {% if form.non_field_errors %}
+            <div class="glass-modal-error-banner" role="alert">{{ form.non_field_errors|join:', ' }}</div>
+        {% endif %}
+        <form method="post" action="{% url 'profile' %}" class="glass-modal-form" enctype="multipart/form-data" novalidate data-glass-modal-form>
+            {% csrf_token %}
+            <input type="hidden" name="form_action" value="profile">
+            <div class="glass-form-grid glass-form-grid--2">
+                <div class="glass-form-field">
+                    <label for="{{ form.first_name.id_for_label }}" class="glass-form-label">First Name</label>
+                    {{ form.first_name }}
+                    {% if form.first_name.errors %}<div class="glass-field-error">{{ form.first_name.errors|join:', ' }}</div>{% endif %}
+                </div>
+                <div class="glass-form-field">
+                    <label for="{{ form.last_name.id_for_label }}" class="glass-form-label">Last Name</label>
+                    {{ form.last_name }}
+                    {% if form.last_name.errors %}<div class="glass-field-error">{{ form.last_name.errors|join:', ' }}</div>{% endif %}
+                </div>
+            </div>
+            <div class="glass-form-field">
+                <label for="{{ form.email.id_for_label }}" class="glass-form-label">Email Address</label>
+                {{ form.email }}
+                {% if form.email.errors %}<div class="glass-field-error">{{ form.email.errors|join:', ' }}</div>{% endif %}
+            </div>
+            <div class="glass-form-field">
+                <label for="profilePhone" class="glass-form-label">Phone <span class="glass-form-optional">(Optional)</span></label>
+                <input class="form-control" id="profilePhone" name="phone" type="tel" maxlength="30" value="{{ phone_value }}" placeholder="Add a phone number" autocomplete="tel">
+            </div>
+            <div class="glass-form-field">
+                <label for="id_profile_photo" class="glass-form-label">Profile photo <span class="glass-form-optional">(PNG, JPG, GIF, or WebP; up to 5 MB)</span></label>
+                <input class="form-control" id="id_profile_photo" name="profile_photo" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+                {% if profile_photo %}<label class="profile-photo-remove"><input type="checkbox" name="remove_profile_photo"> Remove current photo</label>{% endif %}
+                {% if form.profile_photo.errors %}<div class="glass-field-error">{{ form.profile_photo.errors|join:', ' }}</div>{% endif %}
+            </div>
+            <div class="glass-modal-actions">
+                <button type="button" class="glass-btn-secondary" data-glass-modal-cancel>Cancel</button>
+                <button type="submit" class="glass-btn-primary">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>
+                    <span>Save Changes</span>
+                </button>
+            </div>
+        </form>
+    </template>
+
+    <template id="profilePreferencesModalTemplate"
+              data-modal-title="Preferences"
+              data-modal-icon="sliders"
+              data-modal-size="md">
+        <form method="post" action="{% url 'profile' %}" class="glass-modal-form" data-glass-modal-form data-profile-preferences-form>
+            {% csrf_token %}
+            <input type="hidden" name="form_action" value="preferences">
+            <div class="glass-form-field">
+                <label for="preferredCurrencyValue" class="glass-form-label">Default Currency</label>
+                <div class="transactions-filter-field transactions-filter-select glass-modal-select" data-filter-select>
+                    <input type="hidden" id="preferredCurrencyValue" name="preferred_currency" value="{{ profile_preferences.preferred_currency }}">
+                    <button type="button" class="transactions-filter-select-trigger" aria-label="Default currency" aria-expanded="false" aria-controls="profilePageCurrencyOptions">
+                        <span class="transactions-filter-select-value">
+                            {% if profile_preferences.preferred_currency == 'USD' %}$ {% elif profile_preferences.preferred_currency == 'EUR' %}€ {% elif profile_preferences.preferred_currency == 'GBP' %}£ {% elif profile_preferences.preferred_currency == 'JPY' %}¥ {% elif profile_preferences.preferred_currency == 'AUD' %}A$ {% else %}₹ {% endif %}{{ profile_preferences.preferred_currency }}
+                        </span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                    </button>
+                    <div class="transactions-filter-select-menu profile-currency-menu" id="profilePageCurrencyOptions" role="listbox" aria-label="Default currency" aria-hidden="true" inert>
+                        {% for code, currency_name in currency_choices %}
+                            <button type="button" class="transactions-filter-select-option" data-value="{{ code }}" role="option" aria-selected="{% if profile_preferences.preferred_currency == code %}true{% else %}false{% endif %}">
+                                {% if code == 'USD' %}${% elif code == 'EUR' %}€{% elif code == 'GBP' %}£{% elif code == 'JPY' %}¥{% elif code == 'AUD' %}A${% else %}₹{% endif %} {{ code }} <span class="profile-currency-option-name">{{ currency_name }}</span>
+                            </button>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <label class="profile-preference-toggle">
+                <span><strong>Budget Alerts</strong></span>
+                <input type="hidden" name="budget_alerts" value="off">
+                <input type="checkbox" name="budget_alerts" {% if profile_preferences.budget_alerts %}checked{% endif %}>
+                <span class="profile-switch" aria-hidden="true"></span>
+            </label>
+            <label class="profile-preference-toggle">
+                <span><strong>Weekly Digest</strong></span>
+                <input type="hidden" name="weekly_digest" value="off">
+                <input type="checkbox" name="weekly_digest" {% if profile_preferences.weekly_digest %}checked{% endif %}>
+                <span class="profile-switch" aria-hidden="true"></span>
+            </label>
+            <div class="glass-modal-actions">
+                <button type="button" class="glass-btn-secondary" data-glass-modal-cancel>Cancel</button>
+                <button type="submit" class="glass-btn-primary">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"></path></svg>
+                    <span>Save Preferences</span>
+                </button>
+            </div>
+        </form>
+    </template>
+
+    <template id="profileDeleteModalTemplate"
+              data-modal-title="Delete your account?"
+              data-modal-icon="danger"
+              data-modal-size="sm">
+        <div class="glass-modal-notice glass-modal-notice--warning">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4m0 4h.01"></path><path d="M10.3 3.9 1.8 18.1A2 2 0 0 0 3.5 21h17a2 2 0 0 0 1.7-2.9L13.7 3.9a2 2 0 0 0-3.4 0Z"></path></svg>
+            <span>This permanently deletes your account, transactions, categories, and budgets. It cannot be undone.</span>
+        </div>
+        <form method="post" action="{% url 'delete_account' %}" class="glass-modal-form" data-glass-auth-form>
+            {% csrf_token %}
+            <input type="hidden" name="confirm_delete" value="yes">
+            <div class="glass-modal-actions">
+                <button type="button" class="glass-btn-secondary" data-glass-modal-cancel>Cancel</button>
+                <button type="submit" class="glass-btn-danger">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16m-10 4v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"></path></svg>
+                    <span>Permanently Delete</span>
+                </button>
+            </div>
+        </form>
+    </template>
+</div>
+{% endblock %}
