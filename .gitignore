@@ -1,2 +1,45 @@
+# Environment files
 .env
 .env.local
+.env.*
+!.env.example
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Local secrets and data
+data.json
+
+# Local database files and backups
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.sqlite3.*
+*.db
+*.db-*
+*.db.*
+db_backup*
+database_backup*
+
+# User-uploaded local media
+media/profile_photos/
+
+# Generated build and deployment files
+staticfiles/
+.vercel/
+
+# Logs and coverage output
+*.log
+.coverage
+htmlcov/

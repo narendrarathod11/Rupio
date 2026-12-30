@@ -19,12 +19,38 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Optional machine-local configuration. Production deployments should inject
 # these values through their process environment or secret store.
+# LOCAL_EMAIL_CONFIG = BASE_DIR / '.env'
+# if LOCAL_EMAIL_CONFIG.is_file():
+#     for config_line in LOCAL_EMAIL_CONFIG.read_text(encoding='utf-8').splitlines():
+#         config_key, separator, config_value = config_line.partition('=')
+#         if separator and config_key.strip() and not config_key.lstrip().startswith('#'):
+#             os.environ.setdefault(config_key.strip(), config_value.strip())
+
+
+
 LOCAL_EMAIL_CONFIG = BASE_DIR / '.env'
+
 if LOCAL_EMAIL_CONFIG.is_file():
+    
     for config_line in LOCAL_EMAIL_CONFIG.read_text(encoding='utf-8').splitlines():
+        config_line = config_line.strip()
+
+        if not config_line or config_line.startswith('#'):
+            continue
+
         config_key, separator, config_value = config_line.partition('=')
-        if separator and config_key.strip() and not config_key.lstrip().startswith('#'):
-            os.environ.setdefault(config_key.strip(), config_value.strip())
+
+        if separator and config_key.strip():
+            config_value = config_value.strip()
+
+            if (
+                len(config_value) >= 2
+                and config_value[0] == config_value[-1]
+                and config_value[0] in ('"', "'")
+            ):
+                config_value = config_value[1:-1]
+
+            os.environ.setdefault(config_key.strip(), config_value)
 
 
 # Quick-start development settings - unsuitable for production
@@ -34,14 +60,39 @@ if LOCAL_EMAIL_CONFIG.is_file():
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DJANGO_DEBUG', 'true').lower() in {'1', 'true', 'yes', 'on'}
+IS_VERCEL_DEPLOYMENT = (
+    os.environ.get('VERCEL', '').lower() in {'1', 'true', 'yes', 'on'}
+    or os.environ.get('VERCEL_ENV', '').lower() in {'production', 'preview'}
+)
+DEBUG = not IS_VERCEL_DEPLOYMENT and os.environ.get(
+    'DJANGO_DEBUG', 'true'
+).lower() in {'1', 'true', 'yes', 'on'}
 if not SECRET_KEY:
     if DEBUG:
         SECRET_KEY = 'dev-only-rupio-key-change-before-deployment'
     else:
         raise ImproperlyConfigured('DJANGO_SECRET_KEY must be set when DEBUG is disabled.')
 
-ALLOWED_HOSTS = [host.strip() for host in os.environ.get('DJANGO_ALLOWED_HOSTS', '127.0.0.1,localhost' if DEBUG else '').split(',') if host.strip()]
+def _environment_list(name, default=''):
+    return [value.strip() for value in os.environ.get(name, default).split(',') if value.strip()]
+
+
+ALLOWED_HOSTS = _environment_list(
+    'DJANGO_ALLOWED_HOSTS',
+    '127.0.0.1,localhost' if DEBUG else '',
+)
+VERCEL_HOST_VARIABLES = ('VERCEL_URL', 'VERCEL_BRANCH_URL', 'VERCEL_PROJECT_PRODUCTION_URL')
+for variable_name in VERCEL_HOST_VARIABLES:
+    deployment_host = os.environ.get(variable_name, '').strip()
+    if deployment_host and deployment_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(deployment_host)
+
+CSRF_TRUSTED_ORIGINS = _environment_list('DJANGO_CSRF_TRUSTED_ORIGINS')
+for variable_name in VERCEL_HOST_VARIABLES:
+    deployment_host = os.environ.get(variable_name, '').strip()
+    deployment_origin = f'https://{deployment_host}' if deployment_host else ''
+    if deployment_origin and deployment_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(deployment_origin)
 
 
 # Application definition
@@ -93,13 +144,29 @@ WSGI_APPLICATION = 'rupio.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
+# DATABASES = {
+#     'default': {
+#         'ENGINE': 'django.db.backends.sqlite3',
+#         'NAME': BASE_DIR / 'db.sqlite3',
+#     }
+# }
+
+
+from decouple import config
+
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': config('DB_NAME'),
+        'USER': config('DB_USER'),
+        'PASSWORD': config('DB_PASSWORD'),
+        'HOST': config('DB_HOST'),
+        'PORT': config('DB_PORT', default='5432'),
+        'OPTIONS': {
+            'sslmode': 'require',
+        },
     }
 }
-
 
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
@@ -137,6 +204,7 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
