@@ -115,15 +115,19 @@ SUPABASE_STORAGE_MISSING_ENV = [
     if not SUPABASE_STORAGE_OPTIONS[option]
 ]
 SUPABASE_STORAGE_CONFIGURED = not SUPABASE_STORAGE_MISSING_ENV
-if any(SUPABASE_STORAGE_OPTIONS.values()) and SUPABASE_STORAGE_MISSING_ENV:
-    raise ImproperlyConfigured(
-        'Incomplete Supabase Storage configuration. Missing: '
-        + ', '.join(SUPABASE_STORAGE_MISSING_ENV)
+if (
+    not SUPABASE_STORAGE_CONFIGURED
+    and (IS_VERCEL_PRODUCTION_DEPLOYMENT or any(SUPABASE_STORAGE_OPTIONS.values()))
+):
+    storage_status = (
+        'persistent media operations are disabled'
+        if IS_VERCEL_PRODUCTION_DEPLOYMENT
+        else 'local development storage remains active'
     )
-if IS_VERCEL_PRODUCTION_DEPLOYMENT and not SUPABASE_STORAGE_CONFIGURED:
     warnings.warn(
-        'Supabase Storage is not configured. Media uses local filesystem storage '
-        'and will not persist across Vercel invocations. Missing: '
+        'Supabase Storage is incomplete; '
+        + storage_status
+        + '. Missing environment variables: '
         + ', '.join(SUPABASE_STORAGE_MISSING_ENV),
         RuntimeWarning,
         stacklevel=2,
@@ -157,6 +161,15 @@ if SUPABASE_STORAGE_CONFIGURED:
                 'querystring_expire': 3600,
                 'file_overwrite': False,
             },
+        },
+        'staticfiles': {
+            'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+        },
+    }
+elif IS_VERCEL_PRODUCTION_DEPLOYMENT:
+    STORAGES = {
+        'default': {
+            'BACKEND': 'tracker.storage_backends.UnconfiguredSupabaseStorage',
         },
         'staticfiles': {
             'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
