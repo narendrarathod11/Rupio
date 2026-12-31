@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#FFFFFF">
+  <title>RUPIO is offline</title>
+  <style>
+    :root { color-scheme: light; font-family: Inter, Arial, sans-serif; color: #181A1B; background: #FFFFFF; }
+    body { box-sizing: border-box; min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; }
+    main { width: min(100%, 420px); text-align: center; }
+    img { width: 96px; height: 96px; object-fit: contain; border-radius: 24px; background: #111111; }
+    h1 { margin: 24px 0 8px; font-size: 25px; }
+    p { margin: 0; color: #686E73; line-height: 1.6; }
+    button { margin-top: 24px; min-height: 46px; padding: 0 22px; border: 0; border-radius: 999px; color: #FFFFFF; background: #17191A; font: inherit; font-weight: 600; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/static/images/pwa-icon-192.png" alt="RUPIO">
+    <h1>You’re offline</h1>
+    <p>RUPIO needs an internet connection to load your account. Reconnect and try again.</p>
+    <button type="button" onclick="window.location.reload()">Try again</button>
+  </main>
+</body>
+</html>
