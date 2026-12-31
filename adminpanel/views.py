@@ -21,6 +21,7 @@ from django.views.decorators.http import require_POST
 
 from tracker.category_icons import category_icon_picker_data
 from tracker.models import AccountPreferences, Category, Transaction
+from tracker.storage_utils import safe_storage_url
 from .decorators import admin_required
 from .forms import AdminLoginForm, AdminUserCreateForm, AdminUserForm, DefaultCategoryForm, UserFilterForm
 from .models import AuditLog, DefaultCategory, PlatformSettings
@@ -202,6 +203,18 @@ def _render_users_page(request, user_form=None, user_form_mode='add', edit_targe
         return response
     paginator = Paginator(qs, 25)
     page = paginator.get_page(request.GET.get('page'))
+    for user in page.object_list:
+        preferences = getattr(user, 'account_preferences', None)
+        user.profile_photo_url = safe_storage_url(
+            getattr(preferences, 'profile_photo', None),
+            purpose='admin profile image',
+        )
+    if edit_target is not None:
+        preferences = getattr(edit_target, 'account_preferences', None)
+        edit_target.profile_photo_url = safe_storage_url(
+            getattr(preferences, 'profile_photo', None),
+            purpose='admin profile image',
+        )
     today = timezone.localdate()
     ctx = _base_context(request, 'users')
     registered_users = User.objects.filter(is_superuser=False)
@@ -214,6 +227,12 @@ def _render_users_page(request, user_form=None, user_form_mode='add', edit_targe
 
 
 def _user_form_modal_html(request, form, mode='add', target=None):
+    if target is not None:
+        preferences = getattr(target, 'account_preferences', None)
+        target.profile_photo_url = safe_storage_url(
+            getattr(preferences, 'profile_photo', None),
+            purpose='admin profile image',
+        )
     return render_to_string('adminpanel/user_form_modal.html', {
         'user_form': form,
         'user_form_mode': mode,

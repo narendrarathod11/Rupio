@@ -23,7 +23,7 @@
         <h2 class="visually-hidden" id="profileAccountHeading">Account summary</h2>
         <div class="profile-account-top">
             <div class="profile-account-identity">
-                {% if profile_photo_url %}<img class="profile-account-avatar" src="{{ profile_photo_url }}" alt="Profile photo">{% else %}<span class="profile-account-avatar" aria-hidden="true">{{ profile_initials }}</span>{% endif %}
+                {% if profile_photo_url %}<img class="profile-account-avatar" src="{{ profile_photo_url }}" alt="Profile photo" onerror="this.hidden=true;this.nextElementSibling.hidden=false;"><span class="profile-account-avatar" aria-hidden="true" hidden>{{ profile_initials }}</span>{% else %}<span class="profile-account-avatar" aria-hidden="true">{{ profile_initials }}</span>{% endif %}
                 <div class="profile-account-name-block">
                     <h2>{{ profile_full_name }}</h2>
                     <p>@{{ request.user.username }} <span aria-hidden="true">·</span> Rupio Account</p>

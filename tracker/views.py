@@ -1,5 +1,6 @@
 import calendar
 import csv
+import logging
 from datetime import timedelta
 from decimal import Decimal
 
@@ -20,6 +21,9 @@ from django.views.decorators.http import require_POST
 from .category_icons import category_icon_classes
 from .forms import BudgetForm, CategoryForm, EmailAuthenticationForm, MONTH_CHOICES, ProfileForm, RegisterForm, TransactionForm
 from .models import AccountPreferences, Budget, Category, Transaction
+from .storage_utils import MEDIA_STORAGE_ERRORS
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_EXPENSE_CATEGORIES = [
     'Food',
@@ -1680,28 +1684,60 @@ def profile_view(request):
         else:
             form = ProfileForm(request.POST, request.FILES, instance=request.user)
             phone = request.POST.get('phone', '').strip()
+            storage_failure_handled = False
             if len(phone) > 30:
                 form.add_error(None, 'Phone number must be 30 characters or fewer.')
             if form.is_valid():
-                form.save()
                 old_photo = preferences.profile_photo
                 photo = form.cleaned_data.get('profile_photo')
+                photo_storage_error = None
                 if photo:
-                    preferences.profile_photo = photo
-                elif form.cleaned_data.get('remove_profile_photo'):
-                    preferences.profile_photo = ''
-                preferences.phone = phone
-                preferences.save()
-                if old_photo and old_photo.name != preferences.profile_photo.name:
-                    old_photo.delete(save=False)
-                message = 'Your profile has been updated successfully.'
-                if is_ajax_request(request):
-                    return ajax_success(message, redirect_url=reverse('profile'))
-                messages.success(request, message)
-                return redirect('profile')
+                    try:
+                        preferences.profile_photo.save(photo.name, photo, save=False)
+                    except MEDIA_STORAGE_ERRORS as exc:
+                        photo_storage_error = exc
+
+                if photo_storage_error:
+                    storage_failure_handled = True
+                    logger.warning(
+                        'Profile update stopped because profile image storage failed (%s).',
+                        type(photo_storage_error).__name__,
+                    )
+                    message = (
+                        'Profile photo storage is temporarily unavailable. '
+                        'Your profile was not changed; please try again later.'
+                    )
+                    form.add_error('profile_photo', message)
+                    if is_ajax_request(request):
+                        return ajax_form_errors(form, message)
+                    messages.error(request, message)
+                else:
+                    form.save()
+                    if not photo and form.cleaned_data.get('remove_profile_photo'):
+                        preferences.profile_photo = ''
+                    preferences.phone = phone
+                    preferences.save()
+                    cleanup_failed = False
+                    if old_photo and old_photo.name != preferences.profile_photo.name:
+                        try:
+                            old_photo.delete(save=False)
+                        except MEDIA_STORAGE_ERRORS as exc:
+                            logger.warning(
+                                'Previous profile image cleanup failed (%s).',
+                                type(exc).__name__,
+                            )
+                            cleanup_failed = True
+                    message = 'Your profile has been updated successfully.'
+                    if cleanup_failed:
+                        message += ' The previous image could not be removed from storage.'
+                    if is_ajax_request(request):
+                        return ajax_success(message, redirect_url=reverse('profile'))
+                    messages.success(request, message)
+                    return redirect('profile')
             if is_ajax_request(request):
                 return ajax_form_errors(form)
-            messages.error(request, 'Please correct the errors below.')
+            if not storage_failure_handled:
+                messages.error(request, 'Please correct the errors below.')
     else:
             form = ProfileForm(instance=request.user)
 

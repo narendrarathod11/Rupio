@@ -1,5 +1,3 @@
-from django.conf import settings
-
 from .models import PlatformSettings
 
 
@@ -10,8 +8,4 @@ def admin_brand(request):
     return {
         'admin_application_name': config.application_name if config else 'RUPIO',
         'admin_application_description': config.description if config else 'Personal Finance Management',
-        'admin_profile_media_available': (
-            not settings.IS_VERCEL_PRODUCTION_DEPLOYMENT
-            or settings.SUPABASE_STORAGE_CONFIGURED
-        ),
     }

@@ -123,7 +123,7 @@
                                 <circle class="profile-budget-ring-track" cx="21" cy="21" r="18.75"></circle>
                                 <circle class="profile-budget-ring-progress" cx="21" cy="21" r="18.75" style="stroke-dashoffset: {{ sidebar_budget_ring_offset }}px;"></circle>
                             </svg>
-                            {% if sidebar_profile_photo_url %}<img class="profile-dock-avatar" src="{{ sidebar_profile_photo_url }}" alt="">{% else %}<span class="profile-dock-avatar">{{ sidebar_profile_initials }}</span>{% endif %}
+                            {% if sidebar_profile_photo_url %}<img class="profile-dock-avatar" src="{{ sidebar_profile_photo_url }}" alt="" onerror="this.hidden=true;this.nextElementSibling.hidden=false;"><span class="profile-dock-avatar" hidden>{{ sidebar_profile_initials }}</span>{% else %}<span class="profile-dock-avatar">{{ sidebar_profile_initials }}</span>{% endif %}
                         </span>
                         <span class="profile-dock-meta">
                             <span class="profile-dock-name">{{ sidebar_profile_name }}</span>

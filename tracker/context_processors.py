@@ -1,8 +1,8 @@
-from django.conf import settings
 from django.db.models import Sum
 from django.utils import timezone
 
 from .models import Budget, Transaction
+from .storage_utils import safe_storage_url
 
 
 def sidebar_profile(request):
@@ -55,12 +55,7 @@ def sidebar_profile(request):
     ring_offset = circumference * (1 - ring_progress / 100)
 
     profile_photo = getattr(getattr(user, 'account_preferences', None), 'profile_photo', None)
-    profile_photo_url = ''
-    if profile_photo and (
-        not settings.IS_VERCEL_PRODUCTION_DEPLOYMENT
-        or settings.SUPABASE_STORAGE_CONFIGURED
-    ):
-        profile_photo_url = profile_photo.url
+    profile_photo_url = safe_storage_url(profile_photo)
 
     return {
         'sidebar_profile_name': name,
