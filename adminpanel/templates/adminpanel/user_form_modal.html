@@ -1,7 +1,7 @@
 <div class="admin-user-form-overlay" id="adminUserFormOverlay" data-user-form-mode="{{ user_form_mode }}" {% if not user_form_open %}hidden{% endif %}>
   <section class="admin-user-form-dialog" role="dialog" aria-modal="true" aria-labelledby="adminUserFormTitle" tabindex="-1">
     <header class="admin-user-form-header">
-      {% if user_form_mode == 'edit' %}<span class="admin-user-form-avatar">{% if edit_target.account_preferences.profile_photo %}<img src="{{ edit_target.account_preferences.profile_photo.url }}" alt="">{% else %}{{ edit_target.first_name|first|default:edit_target.username|first|upper }}{% endif %}</span>{% endif %}
+      {% if user_form_mode == 'edit' %}<span class="admin-user-form-avatar">{% if edit_target.account_preferences.profile_photo and admin_profile_media_available %}<img src="{{ edit_target.account_preferences.profile_photo.url }}" alt="">{% else %}{{ edit_target.first_name|first|default:edit_target.username|first|upper }}{% endif %}</span>{% endif %}
       <div>
         <span class="admin-user-form-eyebrow">ACCOUNT MANAGEMENT</span>
         <h2 id="adminUserFormTitle">{% if user_form_mode == 'edit' %}Edit user{% else %}Add user{% endif %}</h2>
