@@ -4,10 +4,12 @@ import logging
 from datetime import date, timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import login, logout, update_session_auth_hash
+from django.contrib.auth import SESSION_KEY, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
+from django.contrib.sessions.models import Session
 from django.core.paginator import Paginator
 from django.db.models import Count, Q, Sum
 from django.db.models.functions import ExtractMonth, ExtractYear
@@ -24,6 +26,15 @@ from .models import AccountPreferences, Budget, Category, Transaction
 from .storage_utils import MEDIA_STORAGE_ERRORS
 
 logger = logging.getLogger(__name__)
+
+
+def _set_login_session_expiry(request, user):
+    session_age = (
+        settings.ADMIN_SESSION_COOKIE_AGE
+        if user.is_staff or user.is_superuser
+        else settings.SESSION_COOKIE_AGE
+    )
+    request.session.set_expiry(session_age)
 
 DEFAULT_EXPENSE_CATEGORIES = [
     'Food',
@@ -1648,6 +1659,7 @@ def register_view(request):
             preferences.preferred_currency = platform_settings.default_currency
             preferences.save(update_fields=['preferred_currency'])
             login(request, user)
+            _set_login_session_expiry(request, user)
             messages.success(
                 request,
                 f'Your account has been created successfully. Welcome to RUPIO, {user.username}!',
@@ -1676,8 +1688,8 @@ def login_view(request):
             user = form.get_user()
             if user is not None:
                 login(request, user)
+                _set_login_session_expiry(request, user)
                 AuditLog.objects.create(actor=user, category='authentication', action='user_login', description='User signed in to RUPIO.', ip_address=request.META.get('REMOTE_ADDR'))
-                request.session.set_expiry(60 * 60 * 24 * 14 if request.POST.get('remember_me') else 0)
                 messages.success(request, f'Welcome back, {user.username}!')
                 return redirect('dashboard')
         messages.error(request, 'Invalid email address or password. Please try again.')
@@ -1688,20 +1700,35 @@ def login_view(request):
         form = EmailAuthenticationForm(request)
         apply_bootstrap_classes(form)
 
-    return render(request, 'registration/login.html', {
-        'form': form,
-        'remember_me': request.POST.get('remember_me') if request.method == 'POST' else '',
-    })
+    return render(request, 'registration/login.html', {'form': form})
 
 
 @login_required
 @require_POST
 def logout_view(request):
     logout(request)
-    message = 'You have been logged out successfully.'
     if is_ajax_request(request):
-        return ajax_success(message, redirect_url=reverse('login'))
-    messages.success(request, message)
+        return ajax_success('You have been logged out successfully.', redirect_url=reverse('login'))
+    return redirect('login')
+
+
+@login_required
+@require_POST
+def logout_all_sessions_view(request):
+    user_id = str(request.user.pk)
+    session_keys = []
+    active_sessions = Session.objects.filter(expire_date__gt=timezone.now()).only('session_key', 'session_data')
+    for stored_session in active_sessions.iterator(chunk_size=200):
+        decoded = stored_session.get_decoded()
+        if decoded.get(SESSION_KEY) == user_id:
+            session_keys.append(stored_session.session_key)
+
+    if session_keys:
+        Session.objects.filter(session_key__in=session_keys).delete()
+
+    logout(request)
+    if is_ajax_request(request):
+        return ajax_success('You have been signed out on all devices.', redirect_url=reverse('login'))
     return redirect('login')
 
 

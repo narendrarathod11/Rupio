@@ -21,12 +21,26 @@
           data-modal-title="Sign out of Rupio?"
           data-modal-icon="signout"
           data-modal-size="sm">
-    <form method="post" action="{% url 'logout' %}" class="glass-modal-form" data-glass-auth-form>
+    <form method="post" action="{% url 'logout' %}" class="glass-modal-form" data-glass-auth-form data-immediate-redirect>
         {% csrf_token %}
         <p class="glass-signout-copy">You can sign back in anytime.</p>
         <div class="glass-modal-actions">
             <button type="button" class="glass-btn-secondary" data-glass-modal-cancel>Cancel</button>
             <button type="submit" class="glass-btn-primary">Sign out</button>
+        </div>
+    </form>
+</template>
+
+<template id="rupioSignOutAllModalTemplate"
+          data-modal-title="Sign out on all devices?"
+          data-modal-icon="signout"
+          data-modal-size="sm">
+    <form method="post" action="{% url 'logout_all_sessions' %}" class="glass-modal-form" data-glass-auth-form data-immediate-redirect>
+        {% csrf_token %}
+        <p class="glass-signout-copy">This will end all RUPIO sessions, including this one.</p>
+        <div class="glass-modal-actions">
+            <button type="button" class="glass-btn-secondary" data-glass-modal-cancel>Cancel</button>
+            <button type="submit" class="glass-btn-primary">Sign out all</button>
         </div>
     </form>
 </template>

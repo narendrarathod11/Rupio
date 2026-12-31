@@ -1,4 +1,6 @@
+from django.conf import settings
 from django.contrib.auth.models import User
+from django.contrib.sessions.models import Session
 from django.test import TestCase
 from django.urls import reverse
 
@@ -58,6 +60,22 @@ class AdminPanelAccessTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, reverse('adminpanel:overview'))
         self.assertTrue(AuditLog.objects.filter(action='admin_login').exists())
+
+    def test_admin_login_keeps_shorter_persistent_session(self):
+        response = self.client.post(reverse('adminpanel:login'), {'username': 'staff', 'password': 'secret12345'})
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(self.client.session.get_expire_at_browser_close())
+        self.assertEqual(int(response.cookies[settings.SESSION_COOKIE_NAME]['max-age']), settings.ADMIN_SESSION_COOKIE_AGE)
+        self.assertIn('no-store', response['Cache-Control'])
+
+    def test_admin_logout_requires_post_and_clears_session(self):
+        self.client.force_login(self.staff)
+        session_key = self.client.session.session_key
+        self.assertEqual(self.client.get(reverse('adminpanel:logout')).status_code, 405)
+        response = self.client.post(reverse('adminpanel:logout'))
+        self.assertRedirects(response, reverse('adminpanel:login'))
+        self.assertIn('no-store', response['Cache-Control'])
+        self.assertFalse(Session.objects.filter(session_key=session_key).exists())
 
     def test_filtered_transaction_csv_is_audited_and_safe(self):
         category = Category.objects.create(user=self.user, name='Income', category_type=Category.INCOME)

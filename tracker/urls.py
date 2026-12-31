@@ -26,6 +26,7 @@ urlpatterns = [
     path('verify-otp/', password_reset.verify_otp_view, name='verify_otp'),
     path('reset-password/', password_reset.reset_password_view, name='reset_password'),
     path('logout/', views.logout_view, name='logout'),
+    path('logout/all-devices/', views.logout_all_sessions_view, name='logout_all_sessions'),
     path('profile/', views.profile_view, name='profile'),
     path('profile/export-data/', views.export_account_data, name='export_account_data'),
     path('profile/delete-account/', views.delete_account_view, name='delete_account'),

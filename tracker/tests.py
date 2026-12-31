@@ -4,10 +4,13 @@ import json
 import re
 from datetime import date, timedelta
 from decimal import Decimal
+from unittest.mock import patch
 
+from django.conf import settings
 from django.core import mail
 from django.core.cache import cache
 from django.contrib.auth.models import User
+from django.contrib.sessions.models import Session
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -83,10 +86,11 @@ class AuthenticationTests(TestCase):
         ok_login = self.client.post(reverse('login'), {
             'username': 'meera@example.com',
             'password': 'OldPassword@123',
-            'remember_me': '1',
         })
         self.assertRedirects(ok_login, reverse('dashboard'))
         self.assertFalse(self.client.session.get_expire_at_browser_close())
+        self.assertEqual(int(ok_login.cookies[settings.SESSION_COOKIE_NAME]['max-age']), settings.SESSION_COOKIE_AGE)
+        self.assertIn('no-store', ok_login['Cache-Control'])
 
         # Update profile
         profile_resp = self.client.post(reverse('profile'), {
@@ -109,10 +113,13 @@ class AuthenticationTests(TestCase):
 
         # Logout requires POST
         self.assertEqual(self.client.get(reverse('logout')).status_code, 405)
+        session_key = self.client.session.session_key
         logout_resp = self.client.post(reverse('logout'))
         self.assertRedirects(logout_resp, reverse('login'))
+        self.assertFalse(Session.objects.filter(session_key=session_key).exists())
+        self.assertIn('no-store', logout_resp['Cache-Control'])
 
-    def test_login_uses_email_and_expires_session_without_remember_me(self):
+    def test_login_without_remember_me_uses_persistent_database_session(self):
         User.objects.create_user(
             username='emailuser',
             email='emailuser@example.com',
@@ -123,7 +130,20 @@ class AuthenticationTests(TestCase):
             'password': 'Rupio@123',
         })
         self.assertRedirects(response, reverse('dashboard'))
-        self.assertTrue(self.client.session.get_expire_at_browser_close())
+        session = self.client.session
+        self.assertFalse(session.get_expire_at_browser_close())
+        self.assertEqual(session.get_expiry_age(), settings.SESSION_COOKIE_AGE)
+        self.assertTrue(Session.objects.filter(session_key=session.session_key).exists())
+        cookie = response.cookies[settings.SESSION_COOKIE_NAME]
+        self.assertTrue(cookie['expires'])
+        self.assertEqual(int(cookie['max-age']), settings.SESSION_COOKIE_AGE)
+        self.assertTrue(cookie['httponly'])
+        self.assertEqual(cookie['samesite'], 'Lax')
+        self.assertEqual(cookie['path'], '/')
+
+        protected = self.client.get(reverse('dashboard'))
+        self.assertEqual(protected.status_code, 200)
+        self.assertIn('no-store', protected['Cache-Control'])
 
         self.client.post(reverse('logout'))
         bad_password = self.client.post(reverse('login'), {
@@ -133,6 +153,84 @@ class AuthenticationTests(TestCase):
         self.assertEqual(bad_password.status_code, 200)
         self.assertContains(bad_password, 'Email Address')
         self.assertContains(bad_password, 'type="email"')
+
+    def test_session_expiry_renews_at_most_once_per_day(self):
+        user = User.objects.create_user('rollinguser', email='rolling@example.com', password='Rupio@123')
+        self.client.post(reverse('login'), {'username': user.email, 'password': 'Rupio@123'})
+        session_key = self.client.session.session_key
+        original_expiry = Session.objects.get(session_key=session_key).expire_date
+
+        with patch('tracker.session_middleware.timezone.now', return_value=timezone.now() + timedelta(hours=12)):
+            self.assertEqual(self.client.get(reverse('dashboard')).status_code, 200)
+        unchanged_expiry = Session.objects.get(session_key=session_key).expire_date
+        self.assertEqual(unchanged_expiry, original_expiry)
+
+        renewal_time = timezone.now() + timedelta(hours=25)
+        with patch('tracker.session_middleware.timezone.now', return_value=renewal_time):
+            self.assertEqual(self.client.get(reverse('dashboard')).status_code, 200)
+        renewed_expiry = Session.objects.get(session_key=session_key).expire_date
+        self.assertGreater(renewed_expiry, original_expiry + timedelta(days=1))
+
+    def test_sign_out_all_devices_revokes_each_database_session(self):
+        user = User.objects.create_user('alloutuser', email='allout@example.com', password='Rupio@123')
+        current_client = Client()
+        other_client = Client()
+        self.assertTrue(current_client.login(username=user.username, password='Rupio@123'))
+        self.assertTrue(other_client.login(username=user.username, password='Rupio@123'))
+        current_session_key = current_client.session.session_key
+        other_session_key = other_client.session.session_key
+        current_client.get(reverse('dashboard'))
+        other_client.get(reverse('dashboard'))
+        self.assertTrue(Session.objects.filter(session_key=current_session_key).exists())
+        self.assertTrue(Session.objects.filter(session_key=other_session_key).exists())
+
+        response = current_client.post(reverse('logout_all_sessions'))
+        self.assertRedirects(response, reverse('login'))
+        self.assertIn('no-store', response['Cache-Control'])
+        self.assertFalse(Session.objects.filter(session_key=current_session_key).exists())
+        self.assertFalse(Session.objects.filter(session_key=other_session_key).exists())
+        self.assertEqual(current_client.get(reverse('dashboard')).status_code, 302)
+        self.assertEqual(other_client.get(reverse('dashboard')).status_code, 302)
+
+    def test_regular_logout_revokes_only_the_current_session(self):
+        user = User.objects.create_user('oneoutuser', password='Rupio@123')
+        current_client = Client()
+        other_client = Client()
+        self.assertTrue(current_client.login(username=user.username, password='Rupio@123'))
+        self.assertTrue(other_client.login(username=user.username, password='Rupio@123'))
+        current_session_key = current_client.session.session_key
+        other_session_key = other_client.session.session_key
+
+        current_client.post(reverse('logout'))
+
+        self.assertFalse(Session.objects.filter(session_key=current_session_key).exists())
+        self.assertTrue(Session.objects.filter(session_key=other_session_key).exists())
+        self.assertEqual(current_client.get(reverse('dashboard')).status_code, 302)
+        self.assertEqual(other_client.get(reverse('dashboard')).status_code, 200)
+
+    def test_login_and_register_redirect_authenticated_users_to_dashboard(self):
+        user = User.objects.create_user('alreadyin', password='Rupio@123')
+        self.client.force_login(user)
+        self.assertRedirects(self.client.get(reverse('login')), reverse('dashboard'))
+        self.assertRedirects(self.client.get(reverse('register')), reverse('dashboard'))
+
+    def test_expired_database_session_cannot_access_protected_page(self):
+        user = User.objects.create_user('expireduser', password='Rupio@123')
+        self.assertTrue(self.client.login(username=user.username, password='Rupio@123'))
+        session = self.client.session
+        session.set_expiry(-1)
+        session.save()
+        response = self.client.get(reverse('dashboard'))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse('login'), response.url)
+
+    def test_logout_endpoints_keep_csrf_protection(self):
+        user = User.objects.create_user('csrflogout', password='Rupio@123')
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.force_login(user)
+        self.assertEqual(csrf_client.post(reverse('logout')).status_code, 403)
+        self.assertEqual(csrf_client.post(reverse('logout_all_sessions')).status_code, 403)
+        self.assertEqual(csrf_client.get(reverse('dashboard')).status_code, 200)
 
     def test_ajax_preferences_and_password_change(self):
         user = User.objects.create_user('ajaxuser', password='OldPassword@123')
@@ -699,6 +797,9 @@ class PasswordResetFlowTests(TestCase):
         self.assertTrue(known.json()['ok'])
 
     def test_complete_reset_flow_and_single_use(self):
+        previously_signed_in = Client()
+        self.assertTrue(previously_signed_in.login(username=self.user.username, password='OldSecurePass!234'))
+        self.assertEqual(previously_signed_in.get(reverse('dashboard')).status_code, 200)
         response = self.start_flow()
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(mail.outbox), 1)
@@ -721,6 +822,7 @@ class PasswordResetFlowTests(TestCase):
         self.assertEqual(completed.status_code, 200)
         self.assertTrue(User.objects.get(pk=self.user.pk).check_password(new_password))
         self.assertFalse(User.objects.get(pk=self.user.pk).check_password('OldSecurePass!234'))
+        self.assertEqual(previously_signed_in.get(reverse('dashboard')).status_code, 302)
         self.assertEqual(self.client.post(reverse('reset_password'), data=json.dumps({'password': new_password, 'confirm_password': new_password}), content_type='application/json').status_code, 403)
 
         login_response = self.client.post(reverse('login'), {'username': 'reset@example.com', 'password': new_password})

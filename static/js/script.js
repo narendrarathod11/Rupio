@@ -1,3 +1,9 @@
+window.addEventListener('pageshow', function (event) {
+    if (event.persisted && document.getElementById('mainContent')) {
+        window.location.reload();
+    }
+});
+
 document.addEventListener('DOMContentLoaded', function () {
     const CHART_JS_CDN = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js';
     let chartJsLoadPromise = null;
@@ -3199,7 +3205,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 showAjaxToast(message, 'success');
                 if (isAuthForm) {
                     const redirectUrl = data.json.redirect_url || data.finalUrl;
-                    window.setTimeout(function () { window.location.href = redirectUrl; }, glassModalMotionDelay());
+                    if (form.hasAttribute('data-immediate-redirect')) {
+                        window.location.assign(redirectUrl);
+                    } else {
+                        window.setTimeout(function () { window.location.href = redirectUrl; }, glassModalMotionDelay());
+                    }
                 } else {
                     softNavigate(window.location.href, { force: true, preserveScroll: true });
                 }

@@ -3,6 +3,7 @@ from datetime import timedelta
 from datetime import date as calendar_date
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
@@ -63,6 +64,7 @@ def login_view(request):
         elif form.is_valid():
             user = form.get_user()
             login(request, user)
+            request.session.set_expiry(settings.ADMIN_SESSION_COOKIE_AGE)
             cache.delete(key)
             record_event(request, 'admin_login', 'Administrator signed in.', category='authentication')
             next_url = request.GET.get('next', '')
