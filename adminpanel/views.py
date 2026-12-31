@@ -8,7 +8,6 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.paginator import Paginator
-from django.db import connection
 from django.db.models import Count, Q, Sum
 from django.db.models.functions import TruncDate, TruncMonth
 from django.http import HttpResponse, JsonResponse
@@ -94,16 +93,97 @@ def overview(request):
     prior_start = prior_end.replace(day=1)
     users = User.objects.all()
     transactions = Transaction.objects.all()
-    current_users = users.filter(date_joined__date__gte=start, date_joined__date__lte=now).count()
-    previous_users = users.filter(date_joined__date__gte=prior_start, date_joined__date__lte=prior_end).count()
-    current_tx = transactions.filter(created_at__date__gte=start, created_at__date__lte=now).count()
-    previous_tx = transactions.filter(created_at__date__gte=prior_start, created_at__date__lte=prior_end).count()
-    def totals(qs, type_, from_date, to_date):
-        return qs.filter(transaction_type=type_, date__gte=from_date, date__lte=to_date).aggregate(v=Sum('amount'))['v'] or Decimal('0')
-    monthly_income = totals(transactions, Transaction.INCOME, start, now)
-    monthly_expenses = totals(transactions, Transaction.EXPENSE, start, now)
-    prev_income = totals(transactions, Transaction.INCOME, prior_start, prior_end)
-    prev_expenses = totals(transactions, Transaction.EXPENSE, prior_start, prior_end)
+    first_month_index = now.year * 12 + now.month - 1 - 5
+    first_month = calendar_date(first_month_index // 12, first_month_index % 12 + 1, 1)
+    user_stats = users.aggregate(
+        total=Count('pk'),
+        active=Count('pk', filter=Q(is_active=True)),
+        inactive=Count('pk', filter=Q(is_active=False)),
+        current=Count(
+            'pk',
+            filter=Q(date_joined__date__gte=start, date_joined__date__lte=now),
+        ),
+        previous=Count(
+            'pk',
+            filter=Q(
+                date_joined__date__gte=prior_start,
+                date_joined__date__lte=prior_end,
+            ),
+        ),
+        before_registration_chart=Count(
+            'pk', filter=Q(date_joined__date__lt=first_month)
+        ),
+    )
+    transaction_stats = transactions.aggregate(
+        total=Count('pk'),
+        current=Count(
+            'pk',
+            filter=Q(created_at__date__gte=start, created_at__date__lte=now),
+        ),
+        previous=Count(
+            'pk',
+            filter=Q(
+                created_at__date__gte=prior_start,
+                created_at__date__lte=prior_end,
+            ),
+        ),
+        monthly_income=Sum(
+            'amount',
+            filter=Q(
+                transaction_type=Transaction.INCOME,
+                date__gte=start,
+                date__lte=now,
+            ),
+        ),
+        monthly_expenses=Sum(
+            'amount',
+            filter=Q(
+                transaction_type=Transaction.EXPENSE,
+                date__gte=start,
+                date__lte=now,
+            ),
+        ),
+        previous_income=Sum(
+            'amount',
+            filter=Q(
+                transaction_type=Transaction.INCOME,
+                date__gte=prior_start,
+                date__lte=prior_end,
+            ),
+        ),
+        previous_expenses=Sum(
+            'amount',
+            filter=Q(
+                transaction_type=Transaction.EXPENSE,
+                date__gte=prior_start,
+                date__lte=prior_end,
+            ),
+        ),
+        income_total=Sum(
+            'amount',
+            filter=Q(
+                transaction_type=Transaction.INCOME,
+                date__gte=calendar_date(2000, 1, 1),
+                date__lte=now,
+            ),
+        ),
+        expense_total=Sum(
+            'amount',
+            filter=Q(
+                transaction_type=Transaction.EXPENSE,
+                date__gte=calendar_date(2000, 1, 1),
+                date__lte=now,
+            ),
+        ),
+    )
+    current_users = user_stats['current']
+    previous_users = user_stats['previous']
+    current_tx = transaction_stats['current']
+    previous_tx = transaction_stats['previous']
+    monthly_income = transaction_stats['monthly_income'] or Decimal('0')
+    monthly_expenses = transaction_stats['monthly_expenses'] or Decimal('0')
+    prev_income = transaction_stats['previous_income'] or Decimal('0')
+    prev_expenses = transaction_stats['previous_expenses'] or Decimal('0')
     period = request.GET.get('period', '6m')
     graph_end = now
     if period == '7d':
@@ -127,7 +207,7 @@ def overview(request):
         expenses=Sum('amount', filter=Q(transaction_type=Transaction.EXPENSE)),
     ).order_by('month'))
     chart_by_month = {row['month'].strftime('%Y-%m'): row for row in months}
-    registration_rows = list(users.filter(date_joined__date__gte=now - timedelta(days=179)).annotate(month=TruncMonth('date_joined')).values('month').annotate(total=Count('id')).order_by('month'))
+    registration_rows = list(users.filter(date_joined__date__gte=first_month, date_joined__date__lte=now).annotate(month=TruncMonth('date_joined')).values('month').annotate(total=Count('id')).order_by('month'))
     registration_by_month = {row['month'].strftime('%Y-%m'): row['total'] for row in registration_rows}
     six_months = []
     for offset in range(5, -1, -1):
@@ -138,9 +218,7 @@ def overview(request):
         six_months.append({'label': month.strftime('%b'), 'income': float(row.get('income') or 0), 'expenses': float(row.get('expenses') or 0), 'net': float((row.get('income') or 0) - (row.get('expenses') or 0))})
     chart = six_months if period == '6m' else [{'label': row['month'].strftime('%b'), 'income': float(row['income'] or 0), 'expenses': float(row['expenses'] or 0), 'net': float((row['income'] or 0) - (row['expenses'] or 0))} for row in months]
     registrations = []
-    first_month_index = now.year * 12 + now.month - 1 - 5
-    first_month = calendar_date(first_month_index // 12, first_month_index % 12 + 1, 1)
-    running_user_total = users.filter(date_joined__date__lt=first_month).count()
+    running_user_total = user_stats['before_registration_chart']
     for offset in range(5, -1, -1):
         month_index = now.year * 12 + now.month - 1 - offset
         month = calendar_date(month_index // 12, month_index % 12 + 1, 1)
@@ -149,25 +227,22 @@ def overview(request):
                              'new': registration_by_month.get(month.strftime('%Y-%m'), 0)})
     recent_transactions = transactions.select_related('user__account_preferences', 'category').order_by('-created_at')[:8]
     recent_users = users.filter(is_staff=False, is_superuser=False).select_related('account_preferences').order_by('-date_joined')[:6]
-    try:
-        with connection.cursor() as cursor:
-            cursor.execute('SELECT 1')
-            cursor.fetchone()
-        db_ok = True
-    except Exception:
-        db_ok = False
+    # The aggregate queries above already prove the database connection works.
+    db_ok = True
     context = _base_context(request, 'overview')
-    context.update({'total_users': users.count(), 'new_users': current_users, 'users_growth': _growth(current_users, previous_users),
-                    'total_transactions': transactions.count(), 'new_transactions': current_tx, 'transactions_growth': _growth(current_tx, previous_tx),
-                    'income_total': totals(transactions, Transaction.INCOME, timezone.datetime(2000,1,1).date(), now),
-                    'expense_total': totals(transactions, Transaction.EXPENSE, timezone.datetime(2000,1,1).date(), now),
-                    'income_total_display': format(totals(transactions, Transaction.INCOME, timezone.datetime(2000,1,1).date(), now), ',.2f'),
-                    'expense_total_display': format(totals(transactions, Transaction.EXPENSE, timezone.datetime(2000,1,1).date(), now), ',.2f'),
+    income_total = transaction_stats['income_total'] or Decimal('0')
+    expense_total = transaction_stats['expense_total'] or Decimal('0')
+    context.update({'total_users': user_stats['total'], 'new_users': current_users, 'users_growth': _growth(current_users, previous_users),
+                    'total_transactions': transaction_stats['total'], 'new_transactions': current_tx, 'transactions_growth': _growth(current_tx, previous_tx),
+                    'income_total': income_total,
+                    'expense_total': expense_total,
+                    'income_total_display': format(income_total, ',.2f'),
+                    'expense_total_display': format(expense_total, ',.2f'),
                     'monthly_income_display': format(monthly_income, ',.2f'), 'monthly_expenses_display': format(monthly_expenses, ',.2f'),
                     'monthly_income': monthly_income, 'monthly_expenses': monthly_expenses,
                     'income_growth': _growth(monthly_income, prev_income), 'expense_growth': _growth(monthly_expenses, prev_expenses),
                     'chart_data': chart, 'registration_data': registrations,
-                    'active_user_count': users.filter(is_active=True).count(), 'inactive_user_count': users.filter(is_active=False).count(),
+                    'active_user_count': user_stats['active'], 'inactive_user_count': user_stats['inactive'],
                     'period': period, 'graph_start': graph_start, 'graph_end': graph_end,
                     'recent_transactions': recent_transactions, 'recent_users': recent_users, 'db_ok': db_ok,
                     'environment': 'Development' if __import__('django.conf').conf.settings.DEBUG else 'Production',
@@ -208,18 +283,26 @@ def _render_users_page(request, user_form=None, user_form_mode='add', edit_targe
         user.profile_photo_url = safe_storage_url(
             getattr(preferences, 'profile_photo', None),
             purpose='admin profile image',
+            request=request,
         )
     if edit_target is not None:
         preferences = getattr(edit_target, 'account_preferences', None)
         edit_target.profile_photo_url = safe_storage_url(
             getattr(preferences, 'profile_photo', None),
             purpose='admin profile image',
+            request=request,
         )
     today = timezone.localdate()
     ctx = _base_context(request, 'users')
     registered_users = User.objects.filter(is_superuser=False)
-    ctx.update({'users': page, 'filter_form': form, 'total_users': registered_users.count(), 'active_users': registered_users.filter(is_active=True).count(),
-                'new_users': registered_users.filter(date_joined__date__gte=today.replace(day=1)).count(), 'admin_users': registered_users.filter(is_staff=True).count(),
+    user_stats = registered_users.aggregate(
+        total=Count('pk'),
+        active=Count('pk', filter=Q(is_active=True)),
+        new=Count('pk', filter=Q(date_joined__date__gte=today.replace(day=1))),
+        admins=Count('pk', filter=Q(is_staff=True)),
+    )
+    ctx.update({'users': page, 'filter_form': form, 'total_users': user_stats['total'], 'active_users': user_stats['active'],
+                'new_users': user_stats['new'], 'admin_users': user_stats['admins'],
                 'user_form': user_form or (AdminUserCreateForm() if request.user.is_superuser else None),
                 'user_form_mode': user_form_mode, 'edit_target': edit_target,
                 'user_form_open': bool(user_form is not None or (request.user.is_superuser and request.GET.get('add') == '1'))})
@@ -232,6 +315,7 @@ def _user_form_modal_html(request, form, mode='add', target=None):
         target.profile_photo_url = safe_storage_url(
             getattr(preferences, 'profile_photo', None),
             purpose='admin profile image',
+            request=request,
         )
     return render_to_string('adminpanel/user_form_modal.html', {
         'user_form': form,
@@ -361,8 +445,13 @@ def transactions_view(request):
         record_event(request, 'transactions_exported', 'Administrator exported filtered transactions.', category='transaction')
         return response
     page = Paginator(qs, 25).get_page(request.GET.get('page'))
-    all_income = all_txs.filter(transaction_type=Transaction.INCOME).aggregate(v=Sum('amount'))['v'] or Decimal(0)
-    all_expenses = all_txs.filter(transaction_type=Transaction.EXPENSE).aggregate(v=Sum('amount'))['v'] or Decimal(0)
+    all_summary = all_txs.aggregate(
+        income=Sum('amount', filter=Q(transaction_type=Transaction.INCOME)),
+        expenses=Sum('amount', filter=Q(transaction_type=Transaction.EXPENSE)),
+        count=Count('pk'),
+    )
+    all_income = all_summary['income'] or Decimal(0)
+    all_expenses = all_summary['expenses'] or Decimal(0)
     currency_codes = {code or 'INR' for code in all_txs.values_list('user__account_preferences__preferred_currency', flat=True).distinct()}
     summary_currency = next(iter(currency_codes)) if len(currency_codes) == 1 else (PlatformSettings.current().default_currency if not currency_codes else None)
     for tx in page.object_list:
@@ -371,7 +460,7 @@ def transactions_view(request):
     filter_from = parse_date(request.GET.get('from', ''))
     filter_to = parse_date(request.GET.get('to', ''))
     ctx = _base_context(request, 'transactions')
-    ctx.update({'transactions': page, 'record_count': all_txs.count(), 'income_total': all_income, 'expense_total': all_expenses,
+    ctx.update({'transactions': page, 'record_count': all_summary['count'], 'income_total': all_income, 'expense_total': all_expenses,
                 'net_total': all_income-all_expenses, 'income_total_display': format(all_income, ',.2f'), 'expense_total_display': format(all_expenses, ',.2f'),
                 'net_total_display': format(all_income-all_expenses, ',.2f'), 'summary_currency': summary_currency,
                 'summary_currency_symbol': currency_symbols.get(summary_currency, f'{summary_currency} ') if summary_currency else '',

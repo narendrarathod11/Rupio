@@ -6,12 +6,23 @@ from .models import PlatformSettings
 
 class MaintenanceModeMiddleware:
     """Gate the user application during maintenance while leaving control access available."""
+    PUBLIC_PATH_PREFIXES = (
+        '/control/',
+        '/admin/',
+        '/static/',
+        '/media/',
+        '/service-worker.js',
+        '/manifest.webmanifest',
+        '/offline.html',
+    )
+
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
         path = request.path_info
-        if not path.startswith(('/control/', '/admin/', '/static/', '/media/')):
+        staff_bypass = request.user.is_authenticated and request.user.is_staff
+        if not path.startswith(self.PUBLIC_PATH_PREFIXES) and not staff_bypass:
             enabled = cache.get('rupio-maintenance-mode')
             if enabled is None:
                 try:

@@ -10,9 +10,10 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
-from pathlib import Path
 import os
 import warnings
+from importlib.util import find_spec
+from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -222,17 +223,24 @@ WSGI_APPLICATION = 'rupio.wsgi.application'
 
 from decouple import config
 
+DB_HOST = config('DB_HOST')
+DB_PORT = config('DB_PORT', default='5432')
+DATABASE_OPTIONS = {'sslmode': 'require'}
+if DB_PORT == '6543' and '.pooler.supabase.com' in DB_HOST.lower():
+    if find_spec('psycopg') is not None:
+        # Supavisor transaction mode does not retain prepared statements
+        # between the backend connections it leases for each transaction.
+        DATABASE_OPTIONS['prepare_threshold'] = None
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
         'NAME': config('DB_NAME'),
         'USER': config('DB_USER'),
         'PASSWORD': config('DB_PASSWORD'),
-        'HOST': config('DB_HOST'),
-        'PORT': config('DB_PORT', default='5432'),
-        'OPTIONS': {
-            'sslmode': 'require',
-        },
+        'HOST': DB_HOST,
+        'PORT': DB_PORT,
+        'OPTIONS': DATABASE_OPTIONS,
     }
 }
 

@@ -152,6 +152,18 @@ class Transaction(models.Model):
 
     class Meta:
         ordering = ['-date', '-created_at']
+        indexes = [
+            models.Index(
+                fields=['user', '-date', '-created_at'],
+                condition=models.Q(deleted_at__isnull=True),
+                name='txn_user_recent_idx',
+            ),
+            models.Index(
+                fields=['user', 'transaction_type', 'date'],
+                condition=models.Q(deleted_at__isnull=True),
+                name='txn_user_type_date_idx',
+            ),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(amount__gt=0),

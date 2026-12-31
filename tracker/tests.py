@@ -43,7 +43,8 @@ class AuthenticationTests(TestCase):
             'password1': 'Rupio@123',
             'password2': 'Rupio@123',
         })
-        self.assertRedirects(response, reverse('login'))
+        self.assertRedirects(response, reverse('dashboard'))
+        self.assertTrue(response.wsgi_request.user.is_authenticated)
         user = User.objects.get(username='aarav')
         self.assertTrue(user.check_password('Rupio@123'))
         self.assertEqual(Category.objects.filter(user=user, category_type=Category.EXPENSE).count(), 8)

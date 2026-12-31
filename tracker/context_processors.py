@@ -1,4 +1,6 @@
-from django.db.models import Sum
+from datetime import date
+
+from django.db.models import Q, Sum
 from django.utils import timezone
 
 from .models import Budget, Transaction
@@ -15,26 +17,31 @@ def sidebar_profile(request):
     name_parts = name.split()
     initials = ''.join(part[0] for part in (name_parts[:1] if len(name_parts) < 2 else [name_parts[0], name_parts[-1]])).upper()
 
-    monthly_budget = Budget.objects.filter(
+    budget_totals = Budget.objects.filter(
         user=user,
         month=today.month,
         year=today.year,
-        category__isnull=True,
-    ).values_list('amount', flat=True).first()
+    ).aggregate(
+        overall=Sum('amount', filter=Q(category__isnull=True)),
+        categories=Sum('amount', filter=Q(category__isnull=False)),
+    )
+    monthly_budget = (
+        budget_totals['overall']
+        if budget_totals['overall'] is not None
+        else budget_totals['categories']
+    )
 
-    if monthly_budget is None:
-        monthly_budget = Budget.objects.filter(
-            user=user,
-            month=today.month,
-            year=today.year,
-            category__isnull=False,
-        ).aggregate(total=Sum('amount'))['total']
-
+    month_start = date(today.year, today.month, 1)
+    next_month_start = (
+        date(today.year + 1, 1, 1)
+        if today.month == 12
+        else date(today.year, today.month + 1, 1)
+    )
     monthly_expenses = Transaction.objects.filter(
         user=user,
         transaction_type=Transaction.EXPENSE,
-        date__year=today.year,
-        date__month=today.month,
+        date__gte=month_start,
+        date__lt=next_month_start,
     ).aggregate(total=Sum('amount'))['total'] or 0
 
     if monthly_budget:
@@ -55,7 +62,7 @@ def sidebar_profile(request):
     ring_offset = circumference * (1 - ring_progress / 100)
 
     profile_photo = getattr(getattr(user, 'account_preferences', None), 'profile_photo', None)
-    profile_photo_url = safe_storage_url(profile_photo)
+    profile_photo_url = safe_storage_url(profile_photo, request=request)
 
     return {
         'sidebar_profile_name': name,

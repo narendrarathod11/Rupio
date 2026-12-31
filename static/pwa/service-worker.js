@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'rupio-public-assets-';
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const CACHE_NAME = `${CACHE_PREFIX}v2`;
 const PRECACHE_URLS = [
   '/static/css/style.css?v=130',
   '/static/css/pwa.css?v=1',
@@ -51,10 +51,36 @@ function isPublicCdnAsset(url, destination) {
   }
   if (url.hostname === 'cdn.jsdelivr.net') {
     const knownPackage = url.pathname.startsWith('/npm/bootstrap@5.3.3/')
-      || url.pathname.startsWith('/npm/bootstrap-icons@1.11.3/');
+      || url.pathname.startsWith('/npm/bootstrap-icons@1.11.3/')
+      || url.pathname.startsWith('/npm/chart.js@4.4.4/');
     return knownPackage && ['style', 'script', 'font'].includes(destination);
   }
   return false;
+}
+
+function isImmutablePublicAsset(url, destination) {
+  if (url.origin === self.location.origin) {
+    return url.pathname.startsWith('/static/') && url.searchParams.has('v');
+  }
+  if (url.hostname === 'fonts.gstatic.com') {
+    return destination === 'font';
+  }
+  if (url.hostname === 'cdn.jsdelivr.net') {
+    return isPublicCdnAsset(url, destination);
+  }
+  return false;
+}
+
+async function cacheFirstPublicAsset(request) {
+  const cache = await caches.open(CACHE_NAME);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+
+  const response = await fetch(request);
+  if (response.ok || response.type === 'opaque') {
+    await cache.put(request, response.clone());
+  }
+  return response;
 }
 
 async function networkFirstPublicAsset(request) {
@@ -85,11 +111,19 @@ self.addEventListener('fetch', event => {
   }
 
   if (url.origin === self.location.origin && url.pathname.startsWith('/static/')) {
-    event.respondWith(networkFirstPublicAsset(request));
+    event.respondWith(
+      isImmutablePublicAsset(url, request.destination)
+        ? cacheFirstPublicAsset(request)
+        : networkFirstPublicAsset(request)
+    );
     return;
   }
 
   if (isPublicCdnAsset(url, request.destination)) {
-    event.respondWith(networkFirstPublicAsset(request));
+    event.respondWith(
+      isImmutablePublicAsset(url, request.destination)
+        ? cacheFirstPublicAsset(request)
+        : networkFirstPublicAsset(request)
+    );
   }
 });

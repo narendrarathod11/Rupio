@@ -1,7 +1,7 @@
 import calendar
 import csv
 import logging
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib import messages
@@ -81,24 +81,36 @@ def ajax_success(message, data=None, redirect_url=None):
 def create_default_categories(user):
     from adminpanel.models import DefaultCategory
 
-    catalog_exists = DefaultCategory.objects.exists()
-    defaults = list(DefaultCategory.objects.filter(is_active=True))
-    if not catalog_exists:
+    catalog = list(DefaultCategory.objects.all())
+    defaults = [category for category in catalog if category.is_active]
+    if not catalog:
         defaults = [
             *[type('SeedCategory', (), {'name': name, 'category_type': Category.EXPENSE})() for name in DEFAULT_EXPENSE_CATEGORIES],
             *[type('SeedCategory', (), {'name': name, 'category_type': Category.INCOME})() for name in DEFAULT_INCOME_CATEGORIES],
         ]
-    for default in defaults:
-        if not Category.objects.filter(
+    existing = {
+        (name.casefold(), category_type)
+        for name, category_type in Category.objects.filter(user=user).values_list('name', 'category_type')
+    }
+    missing = [
+        Category(
             user=user,
-            name__iexact=default.name,
+            name=default.name,
             category_type=default.category_type,
-        ).exists():
-            Category.objects.create(
-                user=user,
-                name=default.name,
-                category_type=default.category_type,
-            )
+        )
+        for default in defaults
+        if (default.name.casefold(), default.category_type) not in existing
+    ]
+    if missing:
+        Category.objects.bulk_create(missing, ignore_conflicts=True)
+
+
+def _month_date_bounds(year, month):
+    """Return a half-open date range that can use a normal date index."""
+    start = date(year, month, 1)
+    if month == 12:
+        return start, date(year + 1, 1, 1)
+    return start, date(year, month + 1, 1)
 
 
 def apply_bootstrap_classes(form):
@@ -298,12 +310,22 @@ def get_filtered_report_transactions(request, validate_range=False):
     selected_month = ''
     if raw_month.isdigit() and 1 <= int(raw_month) <= 12:
         selected_month = int(raw_month)
-        transactions = transactions.filter(date__month=selected_month)
 
     selected_year = ''
     if raw_year.isdigit() and 2000 <= int(raw_year) <= 2100:
         selected_year = int(raw_year)
-        transactions = transactions.filter(date__year=selected_year)
+        transactions = transactions.filter(
+            date__gte=date(selected_year, 1, 1),
+            date__lt=date(selected_year + 1, 1, 1),
+        )
+    if selected_month and selected_year:
+        month_start, next_month_start = _month_date_bounds(
+            selected_year,
+            selected_month,
+        )
+        transactions = transactions.filter(date__gte=month_start, date__lt=next_month_start)
+    elif selected_month:
+        transactions = transactions.filter(date__month=selected_month)
 
     filter_data = {
         'start_date': start_date,
@@ -320,44 +342,42 @@ def get_filtered_report_transactions(request, validate_range=False):
 def dashboard_view(request):
     today = timezone.localdate()
     user_transactions = Transaction.objects.filter(user=request.user)
+    current_month_start, next_month_start = _month_date_bounds(today.year, today.month)
+    prev_month_end = current_month_start - timedelta(days=1)
+    prev_month_start, prev_month_next_start = _month_date_bounds(
+        prev_month_end.year,
+        prev_month_end.month,
+    )
 
-    total_income = (
-        user_transactions.filter(transaction_type=Transaction.INCOME)
-        .aggregate(total=Sum('amount'))['total']
-        or Decimal('0.00')
+    totals = user_transactions.aggregate(
+        total_income=Sum(
+            'amount', filter=Q(transaction_type=Transaction.INCOME)
+        ),
+        total_expenses=Sum(
+            'amount', filter=Q(transaction_type=Transaction.EXPENSE)
+        ),
+        current_month_expenses=Sum(
+            'amount',
+            filter=Q(
+                transaction_type=Transaction.EXPENSE,
+                date__gte=current_month_start,
+                date__lt=next_month_start,
+            ),
+        ),
+        prev_month_expenses=Sum(
+            'amount',
+            filter=Q(
+                transaction_type=Transaction.EXPENSE,
+                date__gte=prev_month_start,
+                date__lt=prev_month_next_start,
+            ),
+        ),
     )
-    total_expenses = (
-        user_transactions.filter(transaction_type=Transaction.EXPENSE)
-        .aggregate(total=Sum('amount'))['total']
-        or Decimal('0.00')
-    )
+    total_income = totals['total_income'] or Decimal('0.00')
+    total_expenses = totals['total_expenses'] or Decimal('0.00')
     available_balance = total_income - total_expenses
-
-    current_month_expenses = (
-        user_transactions.filter(
-            transaction_type=Transaction.EXPENSE,
-            date__year=today.year,
-            date__month=today.month,
-        )
-        .aggregate(total=Sum('amount'))['total']
-        or Decimal('0.00')
-    )
-
-    prev_month_end = today.replace(day=1) - timedelta(days=1)
-    prev_month_expenses = (
-        user_transactions.filter(
-            transaction_type=Transaction.EXPENSE,
-            date__year=prev_month_end.year,
-            date__month=prev_month_end.month,
-        )
-        .aggregate(total=Sum('amount'))['total']
-        or Decimal('0.00')
-    )
-
-    recent_transactions = (
-        user_transactions.select_related('category')
-        .order_by('-date', '-created_at')[:5]
-    )
+    current_month_expenses = totals['current_month_expenses'] or Decimal('0.00')
+    prev_month_expenses = totals['prev_month_expenses'] or Decimal('0.00')
 
     recent_expense_qs = (
         user_transactions.filter(transaction_type=Transaction.EXPENSE)
@@ -383,7 +403,10 @@ def dashboard_view(request):
     monthly_expense = [0.0] * 12
 
     yearly_totals = (
-        user_transactions.filter(date__year=today.year)
+        user_transactions.filter(
+            date__gte=date(today.year, 1, 1),
+            date__lt=date(today.year + 1, 1, 1),
+        )
         .order_by()
         .annotate(month=ExtractMonth('date'))
         .values('month', 'transaction_type')
@@ -398,30 +421,48 @@ def dashboard_view(request):
         elif entry['transaction_type'] == Transaction.EXPENSE:
             monthly_expense[month_index] += amount_value
 
-    category_totals = (
+    category_rows = (
         user_transactions.filter(transaction_type=Transaction.EXPENSE)
         .order_by()
-        .values('category__name')
-        .annotate(total=Sum('amount'))
+        .values('category_id', 'category__name')
+        .annotate(
+            total=Sum('amount'),
+            month_total=Sum(
+                'amount',
+                filter=Q(date__gte=current_month_start, date__lt=next_month_start),
+            ),
+        )
         .order_by('-total')
     )
+    current_month_cat_spending = {
+        row['category_id']: row['month_total'] or Decimal('0.00')
+        for row in category_rows
+    }
+    category_labels = [row['category__name'] for row in category_rows]
+    category_amounts = [float(row['total'] or 0) for row in category_rows]
 
-    category_labels = [item['category__name'] for item in category_totals]
-    category_amounts = [float(item['total'] or 0) for item in category_totals]
-
-    current_overall_budget = Budget.objects.filter(
-        user=request.user,
-        month=today.month,
-        year=today.year,
-        category__isnull=True,
-    ).first()
-
-    prev_overall_budget = Budget.objects.filter(
-        user=request.user,
-        month=prev_month_end.month,
-        year=prev_month_end.year,
-        category__isnull=True,
-    ).first()
+    period_budgets = list(
+        Budget.objects.filter(user=request.user)
+        .filter(
+            Q(month=today.month, year=today.year)
+            | Q(month=prev_month_end.month, year=prev_month_end.year)
+        )
+        .select_related('category')
+    )
+    current_budgets = [
+        budget for budget in period_budgets
+        if budget.month == today.month and budget.year == today.year
+    ]
+    previous_budgets = [
+        budget for budget in period_budgets
+        if budget.month == prev_month_end.month and budget.year == prev_month_end.year
+    ]
+    current_overall_budget = next(
+        (budget for budget in current_budgets if budget.category_id is None), None
+    )
+    prev_overall_budget = next(
+        (budget for budget in previous_budgets if budget.category_id is None), None
+    )
 
     monthly_budget_overview = None
     if current_overall_budget:
@@ -435,28 +476,9 @@ def dashboard_view(request):
         }
 
     # Category-wise budget breakdown for current month
-    current_month_cat_spending = {
-        row['category_id']: row['total'] or Decimal('0.00')
-        for row in (
-            user_transactions.filter(
-                transaction_type=Transaction.EXPENSE,
-                date__year=today.year,
-                date__month=today.month,
-            )
-            .order_by()
-            .values('category_id')
-            .annotate(total=Sum('amount'))
-        )
-    }
-    category_budgets_qs = (
-        Budget.objects.filter(
-            user=request.user,
-            month=today.month,
-            year=today.year,
-            category__isnull=False,
-        )
-        .select_related('category')
-        .order_by('category__name')
+    category_budgets_qs = sorted(
+        (budget for budget in current_budgets if budget.category_id is not None),
+        key=lambda budget: budget.category.name,
     )
 
     budget_breakdown = []
@@ -490,13 +512,12 @@ def dashboard_view(request):
 
     prev_budget_total = prev_overall_budget.amount if prev_overall_budget else None
     if prev_budget_total is None:
-        prev_cat_sum = (
-            Budget.objects.filter(
-                user=request.user,
-                month=prev_month_end.month,
-                year=prev_month_end.year,
-                category__isnull=False,
-            ).aggregate(total=Sum('amount'))['total']
+        prev_cat_sum = sum(
+            (
+                budget.amount for budget in previous_budgets
+                if budget.category_id is not None
+            ),
+            Decimal('0.00'),
         )
         if prev_cat_sum and prev_cat_sum > 0:
             prev_budget_total = prev_cat_sum
@@ -601,7 +622,6 @@ def dashboard_view(request):
         'available_balance_display': format_inr(available_balance),
         'current_month_expenses_display': format_inr(current_month_expenses),
         'monthly_budget_overview': monthly_budget_overview,
-        'recent_transactions': recent_transactions,
         'recent_expenses': recent_expenses,
         'recent_income': recent_income,
         'quick_transactions': quick_transactions,
@@ -684,41 +704,67 @@ def transaction_list(request):
         if parsed_end:
             transactions = transactions.filter(date__lte=parsed_end)
 
-    total_income = (
-        transactions.filter(transaction_type=Transaction.INCOME)
-        .aggregate(total=Sum('amount'))['total']
-        or Decimal('0.00')
+    filtered_totals = transactions.aggregate(
+        total_income=Sum(
+            'amount', filter=Q(transaction_type=Transaction.INCOME)
+        ),
+        total_expenses=Sum(
+            'amount', filter=Q(transaction_type=Transaction.EXPENSE)
+        ),
     )
-    total_expenses = (
-        transactions.filter(transaction_type=Transaction.EXPENSE)
-        .aggregate(total=Sum('amount'))['total']
-        or Decimal('0.00')
-    )
-    transaction_count = transactions.count()
+    total_income = filtered_totals['total_income'] or Decimal('0.00')
+    total_expenses = filtered_totals['total_expenses'] or Decimal('0.00')
 
     paginator = Paginator(transactions, 10)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
     filtered_transaction_count = paginator.count
+    transaction_count = filtered_transaction_count
 
     today = timezone.localdate()
-    previous_month = today.replace(day=1) - timedelta(days=1)
-
-    def get_month_totals(year, month):
-        rows = (
-            user_transactions.filter(date__year=year, date__month=month)
-            .values('transaction_type')
-            .annotate(total=Sum('amount'))
-        )
-        return {
-            row['transaction_type']: row['total'] or Decimal('0.00')
-            for row in rows
-        }
-
-    current_month_totals = get_month_totals(today.year, today.month)
-    previous_month_totals = get_month_totals(previous_month.year, previous_month.month)
-    month_income = current_month_totals.get(Transaction.INCOME, Decimal('0.00'))
-    month_expenses = current_month_totals.get(Transaction.EXPENSE, Decimal('0.00'))
+    current_month_start, next_month_start = _month_date_bounds(today.year, today.month)
+    previous_month = current_month_start - timedelta(days=1)
+    previous_month_start, _ = _month_date_bounds(previous_month.year, previous_month.month)
+    monthly_totals = user_transactions.filter(
+        date__gte=previous_month_start,
+        date__lt=next_month_start,
+    ).aggregate(
+        current_income=Sum(
+            'amount',
+            filter=Q(
+                transaction_type=Transaction.INCOME,
+                date__gte=current_month_start,
+            ),
+        ),
+        current_expenses=Sum(
+            'amount',
+            filter=Q(
+                transaction_type=Transaction.EXPENSE,
+                date__gte=current_month_start,
+            ),
+        ),
+        previous_income=Sum(
+            'amount',
+            filter=Q(
+                transaction_type=Transaction.INCOME,
+                date__lt=current_month_start,
+            ),
+        ),
+        previous_expenses=Sum(
+            'amount',
+            filter=Q(
+                transaction_type=Transaction.EXPENSE,
+                date__lt=current_month_start,
+            ),
+        ),
+        current_count=Count('pk', filter=Q(date__gte=current_month_start)),
+    )
+    month_income = monthly_totals['current_income'] or Decimal('0.00')
+    month_expenses = monthly_totals['current_expenses'] or Decimal('0.00')
+    previous_month_totals = {
+        Transaction.INCOME: monthly_totals['previous_income'] or Decimal('0.00'),
+        Transaction.EXPENSE: monthly_totals['previous_expenses'] or Decimal('0.00'),
+    }
 
     def get_month_change(current, previous, higher_is_better):
         if current == previous:
@@ -738,10 +784,7 @@ def transaction_list(request):
             'tone': 'positive' if favorable else 'negative',
         }
 
-    month_transaction_count = user_transactions.filter(
-        date__year=today.year,
-        date__month=today.month,
-    ).count()
+    month_transaction_count = monthly_totals['current_count']
 
     query_params = request.GET.copy()
     if 'page' in query_params:
@@ -1099,21 +1142,32 @@ def budget_view(request):
     month_name = dict(MONTH_CHOICES).get(selected_month, '')
 
     budget_years = set(range(today.year - 2, today.year + 4))
-    existing_budget_years = Budget.objects.filter(user=request.user).values_list('year', flat=True)
+    existing_budget_years = Budget.objects.filter(user=request.user).values_list(
+        'year', flat=True
+    ).distinct()
     budget_years.update(existing_budget_years)
     budget_years.add(selected_year)
     year_choices = sorted(budget_years)
 
+    month_start, next_month_start = _month_date_bounds(selected_year, selected_month)
     monthly_expense_qs = Transaction.objects.filter(
         user=request.user,
         transaction_type=Transaction.EXPENSE,
-        date__year=selected_year,
-        date__month=selected_month,
+        date__gte=month_start,
+        date__lt=next_month_start,
     )
 
-    total_monthly_expenses = (
-        monthly_expense_qs.aggregate(total=Sum('amount'))['total']
-        or Decimal('0.00')
+    category_spending_rows = list(
+        monthly_expense_qs.order_by()
+        .values('category_id')
+        .annotate(total=Sum('amount'))
+    )
+    spending_by_category = {
+        row['category_id']: row['total'] or Decimal('0.00')
+        for row in category_spending_rows
+    }
+    total_monthly_expenses = sum(
+        spending_by_category.values(), Decimal('0.00')
     )
 
     overall_budget = Budget.objects.filter(
@@ -1136,16 +1190,6 @@ def budget_view(request):
             'exceeded_display': format_inr(overall_metrics['exceeded_amount']),
             **overall_metrics,
         }
-
-    category_spending_rows = (
-        monthly_expense_qs.order_by()
-        .values('category_id')
-        .annotate(total=Sum('amount'))
-    )
-    spending_by_category = {
-        row['category_id']: row['total'] or Decimal('0.00')
-        for row in category_spending_rows
-    }
 
     category_budgets = (
         Budget.objects.filter(
@@ -1325,18 +1369,19 @@ def reports_view(request):
         validate_range=True,
     )
 
-    total_income = (
-        filtered_transactions.filter(transaction_type=Transaction.INCOME)
-        .aggregate(total=Sum('amount'))['total']
-        or Decimal('0.00')
+    filtered_summary = filtered_transactions.aggregate(
+        total_income=Sum(
+            'amount', filter=Q(transaction_type=Transaction.INCOME)
+        ),
+        total_expenses=Sum(
+            'amount', filter=Q(transaction_type=Transaction.EXPENSE)
+        ),
+        transaction_count=Count('pk'),
     )
-    total_expenses = (
-        filtered_transactions.filter(transaction_type=Transaction.EXPENSE)
-        .aggregate(total=Sum('amount'))['total']
-        or Decimal('0.00')
-    )
+    total_income = filtered_summary['total_income'] or Decimal('0.00')
+    total_expenses = filtered_summary['total_expenses'] or Decimal('0.00')
     available_balance = total_income - total_expenses
-    transaction_count = filtered_transactions.count()
+    transaction_count = filtered_summary['transaction_count']
 
     # Daily Expense Summary
     daily_rows = (
@@ -1377,7 +1422,10 @@ def reports_view(request):
     monthly_expense_totals = [Decimal('0.00')] * 12
 
     monthly_rows = (
-        filtered_transactions.filter(date__year=chart_year)
+        filtered_transactions.filter(
+            date__gte=date(chart_year, 1, 1),
+            date__lt=date(chart_year + 1, 1, 1),
+        )
         .order_by()
         .annotate(month=ExtractMonth('date'))
         .values('month', 'transaction_type')
@@ -1587,7 +1635,8 @@ def register_view(request):
     if request.user.is_authenticated:
         return redirect('dashboard')
 
-    if not PlatformSettings.current().allow_registrations:
+    platform_settings = PlatformSettings.current()
+    if not platform_settings.allow_registrations:
         return render(request, 'registration/register.html', {'registration_closed': True, 'form': RegisterForm()})
 
     if request.method == 'POST':
@@ -1596,7 +1645,7 @@ def register_view(request):
             user = form.save()
             create_default_categories(user)
             preferences = user.account_preferences
-            preferences.preferred_currency = PlatformSettings.current().default_currency
+            preferences.preferred_currency = platform_settings.default_currency
             preferences.save(update_fields=['preferred_currency'])
             login(request, user)
             messages.success(
