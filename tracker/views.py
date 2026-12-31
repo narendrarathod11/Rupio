@@ -1598,11 +1598,12 @@ def register_view(request):
             preferences = user.account_preferences
             preferences.preferred_currency = PlatformSettings.current().default_currency
             preferences.save(update_fields=['preferred_currency'])
+            login(request, user)
             messages.success(
                 request,
-                'Your account has been created successfully! Please log in.',
+                f'Your account has been created successfully. Welcome to RUPIO, {user.username}!',
             )
-            return redirect('login')
+            return redirect('dashboard')
         messages.error(request, 'Please correct the errors below.')
     else:
         form = RegisterForm()
