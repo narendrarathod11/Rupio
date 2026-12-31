@@ -1282,3 +1282,11 @@ html:has(.transactions-main)::-webkit-scrollbar,body:has(.transactions-main)::-w
 .users-main .users-list-panel .user-data-row:nth-child(8){animation-delay:.245s}
 @media(prefers-reduced-motion:reduce){.users-main .users-heading,.users-main .users-stats,.users-main .users-filter,.users-main .users-list-panel,.users-main .users-stats .card.kpi,.users-main .users-list-panel .user-data-row{animation:none!important;transition:none!important}}
 .search-result-error{align-items:center;justify-content:space-between;gap:12px;color:var(--muted);font-size:12px}.search-result-retry{padding:4px 9px;border:1px solid var(--line);border-radius:999px;background:#fff;color:#25292d;font:inherit;font-weight:600;cursor:pointer}.search-result-retry:hover{background:#f5f6f7}
+
+.admin-skeleton{--admin-skeleton-base:#E9EAEC;--admin-skeleton-highlight:#F6F7F8;position:relative;isolation:isolate;overflow:hidden;background-color:var(--admin-skeleton-base);background-image:none;animation:none}
+.admin-skeleton::after{position:absolute;inset:0 auto 0 -65%;width:55%;border-radius:inherit;background:linear-gradient(90deg,transparent,var(--admin-skeleton-highlight),transparent);content:"";pointer-events:none;transform:translate3d(0,0,0);animation:rupioAdminSkeletonShimmer 1.6s linear infinite}
+@keyframes rupioAdminSkeletonShimmer{to{transform:translate3d(310%,0,0)}}
+html[data-theme="dark"] .admin-skeleton{--admin-skeleton-base:#25282C;--admin-skeleton-highlight:#34383E}
+.admin-content.is-loading{opacity:1}
+.admin-mobile-nav a,.admin-nav a{touch-action:manipulation}
+@media(prefers-reduced-motion:reduce){.admin-skeleton::after{animation:none}}

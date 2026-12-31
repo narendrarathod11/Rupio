@@ -390,16 +390,24 @@
   document.addEventListener('click', e => {const btn = e.target.closest('[data-confirm]'); if (btn && !btn.matches('[data-user-action],[data-category-action]') && !window.confirm(btn.dataset.confirm)) e.preventDefault();});
 
   let activeAdminPageController = null;
+  let activeAdminPageSkeletonTimer = null;
   async function loadAdminPage(url, push) {
     const content = document.querySelector('.admin-content');
     if (!content) return;
+    if (activeAdminPageSkeletonTimer !== null) window.clearTimeout(activeAdminPageSkeletonTimer);
     if (activeAdminPageController) activeAdminPageController.abort();
     const controller = new AbortController();
     activeAdminPageController = controller;
     const adminMain = document.querySelector('.admin-main');
     const pageKey = ['overview', 'users', 'transactions', 'categories', 'logs'].find(key => adminMain?.classList.contains(`${key}-main`));
     const skeletonTemplate = pageKey ? document.querySelector(`[data-admin-page-skeleton="${pageKey}"]`) : null;
-    if (skeletonTemplate) content.replaceChildren(skeletonTemplate.content.cloneNode(true));
+    let skeletonShown = false;
+    activeAdminPageSkeletonTimer = skeletonTemplate ? window.setTimeout(() => {
+      if (activeAdminPageController !== controller) return;
+      skeletonShown = true;
+      content.replaceChildren(skeletonTemplate.content.cloneNode(true));
+      activeAdminPageSkeletonTimer = null;
+    }, 150) : null;
     content.classList.add('is-loading');
     content.setAttribute('aria-busy', 'true');
     try {
@@ -407,8 +415,16 @@
       if (!response.ok) throw new Error('Could not load these results.');
       const parsed = new DOMParser().parseFromString(await response.text(), 'text/html');
       const nextContent = parsed.querySelector('.admin-content');
-      if (!nextContent) throw new Error('Unexpected response from the server.');
+      if (!nextContent) {
+        if (activeAdminPageSkeletonTimer !== null) window.clearTimeout(activeAdminPageSkeletonTimer);
+        activeAdminPageController = null;
+        activeAdminPageSkeletonTimer = null;
+        window.location.assign(response.url || url);
+        return;
+      }
       if (activeAdminPageController !== controller) return;
+      if (activeAdminPageSkeletonTimer !== null) window.clearTimeout(activeAdminPageSkeletonTimer);
+      activeAdminPageSkeletonTimer = null;
       content.innerHTML = nextContent.innerHTML;
       content.classList.remove('is-loading');
       content.removeAttribute('aria-busy');
@@ -420,18 +436,20 @@
       activeAdminPageController = null;
     } catch (error) {
       if (activeAdminPageController !== controller || error.name === 'AbortError') return;
+      if (activeAdminPageSkeletonTimer !== null) window.clearTimeout(activeAdminPageSkeletonTimer);
+      activeAdminPageSkeletonTimer = null;
       activeAdminPageController = null;
       content.classList.remove('is-loading');
       content.setAttribute('aria-busy', 'false');
       const skeletonContent = content.querySelector('[data-admin-skeleton-content]');
       const errorPanel = content.querySelector('[data-admin-load-error]');
-      if (skeletonContent && errorPanel) {
+      if (skeletonShown && skeletonContent && errorPanel) {
         skeletonContent.hidden = true;
         errorPanel.hidden = false;
         const retry = errorPanel.querySelector('[data-admin-load-retry]');
         if (retry) retry.dataset.adminRetryUrl = url;
       } else {
-        window.alert(error.message);
+        showAdminToast(error.message || 'Could not load these results.');
       }
     }
   }
@@ -446,7 +464,7 @@
   document.addEventListener('click', e => {
     const retry = e.target.closest('[data-admin-load-retry]');
     if (retry) {e.preventDefault(); loadAdminPage(retry.dataset.adminRetryUrl || window.location.href, false); return;}
-    const link = e.target.closest('.pagination-links a');
+    const link = e.target.closest('.pagination-links a, .logs-pagination-links a');
     if (!link) return;
     e.preventDefault(); loadAdminPage(link.href, true);
   });

@@ -27,7 +27,7 @@
             <section class="dash-card dash-loading-card" aria-label="Recent expenses loading">
                 <div class="dash-card-header"><span class="dash-skeleton dash-loading-section-title" aria-hidden="true"></span><span class="dash-skeleton dash-loading-action" aria-hidden="true"></span></div>
                 <ul class="dash-list" aria-hidden="true">
-                    {% for item in '123' %}<li class="dash-list-row dash-loading-list-row"><span class="dash-skeleton dash-loading-row-icon"></span><span class="dash-loading-row-copy"><span class="dash-skeleton dash-loading-row-title"></span><span class="dash-skeleton dash-loading-row-sub"></span></span><span class="dash-skeleton dash-loading-row-amount"></span></li>{% endfor %}
+                    {% for item in '12345' %}<li class="dash-list-row dash-loading-list-row"><span class="dash-skeleton dash-loading-row-icon"></span><span class="dash-loading-row-copy"><span class="dash-skeleton dash-loading-row-title"></span><span class="dash-skeleton dash-loading-row-sub"></span></span><span class="dash-skeleton dash-loading-row-amount"></span></li>{% endfor %}
                 </ul>
             </section>
         </div>
@@ -44,9 +44,7 @@
             <section class="dash-card dash-loading-card" aria-label="Upcoming bills loading">
                 <div class="dash-card-header"><span class="dash-skeleton dash-loading-section-title" aria-hidden="true"></span></div>
                 <div class="dash-loading-bills" aria-hidden="true">
-                    <div class="dash-loading-bill-row"><span class="dash-skeleton dash-loading-row-icon"></span><span class="dash-loading-row-copy"><span class="dash-skeleton dash-loading-row-title"></span><span class="dash-skeleton dash-loading-row-sub is-short"></span></span><span class="dash-skeleton dash-loading-row-amount"></span></div>
-                    <div class="dash-loading-bill-row"><span class="dash-skeleton dash-loading-row-icon"></span><span class="dash-loading-row-copy"><span class="dash-skeleton dash-loading-row-title is-medium"></span><span class="dash-skeleton dash-loading-row-sub"></span></span><span class="dash-skeleton dash-loading-row-amount is-short"></span></div>
-                    <div class="dash-loading-bill-row"><span class="dash-skeleton dash-loading-row-icon"></span><span class="dash-loading-row-copy"><span class="dash-skeleton dash-loading-row-title is-long"></span><span class="dash-skeleton dash-loading-row-sub is-short"></span></span><span class="dash-skeleton dash-loading-row-amount"></span></div>
+                    {% for item in '123456' %}<div class="dash-loading-bill-row"><span class="dash-skeleton dash-loading-row-icon"></span><span class="dash-loading-row-copy"><span class="dash-skeleton dash-loading-row-title{% if forloop.counter|divisibleby:2 %} is-medium{% endif %}"></span><span class="dash-skeleton dash-loading-row-sub{% if forloop.counter|divisibleby:3 %} is-short{% endif %}"></span></span><span class="dash-skeleton dash-loading-row-amount{% if forloop.counter|divisibleby:2 %} is-short{% endif %}"></span></div>{% endfor %}
                 </div>
             </section>
         </div>
@@ -63,7 +61,7 @@
             <section class="dash-card dash-loading-card" aria-label="Recent income loading">
                 <div class="dash-card-header"><span class="dash-skeleton dash-loading-section-title" aria-hidden="true"></span><span class="dash-skeleton dash-loading-action" aria-hidden="true"></span></div>
                 <ul class="dash-list" aria-hidden="true">
-                    {% for item in '123' %}<li class="dash-list-row dash-loading-list-row"><span class="dash-skeleton dash-loading-row-icon dash-loading-income-icon"></span><span class="dash-loading-row-copy"><span class="dash-skeleton dash-loading-row-title"></span><span class="dash-skeleton dash-loading-row-sub is-long"></span></span><span class="dash-skeleton dash-loading-row-amount dash-loading-income-amount"></span></li>{% endfor %}
+                    {% for item in '12345' %}<li class="dash-list-row dash-loading-list-row"><span class="dash-skeleton dash-loading-row-icon dash-loading-income-icon"></span><span class="dash-loading-row-copy"><span class="dash-skeleton dash-loading-row-title"></span><span class="dash-skeleton dash-loading-row-sub is-long"></span></span><span class="dash-skeleton dash-loading-row-amount dash-loading-income-amount"></span></li>{% endfor %}
                 </ul>
             </section>
         </div>
@@ -72,7 +70,7 @@
             <div class="dash-card-header"><span class="dash-skeleton dash-loading-section-title" aria-hidden="true"></span><span class="dash-loading-table-actions"><span class="dash-skeleton dash-loading-action"></span><span class="dash-skeleton dash-loading-action is-wide"></span></span></div>
             <div class="table-responsive"><table class="table align-middle mb-0 dash-table" aria-hidden="true">
                 <thead><tr><th><span class="dash-skeleton dash-loading-table-heading"></span></th><th><span class="dash-skeleton dash-loading-table-heading is-short"></span></th><th><span class="dash-skeleton dash-loading-table-heading"></span></th><th><span class="dash-skeleton dash-loading-table-heading is-short"></span></th><th><span class="dash-skeleton dash-loading-table-heading is-short"></span></th><th class="text-end"><span class="dash-skeleton dash-loading-table-heading"></span></th></tr></thead>
-                <tbody>{% for item in '1234' %}<tr><td><span class="dash-skeleton dash-loading-cell-title"></span></td><td><span class="dash-skeleton dash-loading-cell-category"></span></td><td><span class="dash-skeleton dash-loading-cell-payment"></span></td><td><span class="dash-skeleton dash-loading-cell-date"></span></td><td><span class="dash-skeleton dash-loading-cell-type"></span></td><td class="text-end"><span class="dash-skeleton dash-loading-cell-amount"></span></td></tr>{% endfor %}</tbody>
+                <tbody>{% for item in '123456' %}<tr><td><span class="dash-skeleton dash-loading-cell-title"></span></td><td><span class="dash-skeleton dash-loading-cell-category"></span></td><td><span class="dash-skeleton dash-loading-cell-payment"></span></td><td><span class="dash-skeleton dash-loading-cell-date"></span></td><td><span class="dash-skeleton dash-loading-cell-type"></span></td><td class="text-end"><span class="dash-skeleton dash-loading-cell-amount"></span></td></tr>{% endfor %}</tbody>
             </table></div>
         </section>
     </div>

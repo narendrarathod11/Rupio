@@ -2114,6 +2114,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const sidebarBrandLink = document.getElementById('sidebarBrandLink');
     const sidebarNavList = document.getElementById('sidebarNavList');
     const sidebarActivePill = document.getElementById('sidebarActivePill');
+    const mobileBottomNav = document.querySelector('.mobile-bottom-nav');
     const mainContent = document.getElementById('mainContent');
     const pageSkeletonTemplates = Array.from(document.querySelectorAll('template[data-page-skeleton]'));
     const profileDock = document.getElementById('sidebarProfileDock');
@@ -2132,6 +2133,87 @@ document.addEventListener('DOMContentLoaded', function () {
     const NAV_TRANSITION_KEY = 'rupio_nav_transition';
     const NAV_LAST_ACTIVE_KEY = 'rupio_nav_last_active';
     let activeNavController = null;
+    let activeNavTarget = null;
+    let activeNavSkeletonTimer = null;
+    let pendingMobileNavLink = null;
+
+    function mobileNavLinkForUrl(url, doc) {
+        const mobileNav = document.querySelector('.mobile-bottom-nav');
+        if (!mobileNav) return null;
+
+        const docActive = doc && doc.querySelector('.mobile-bottom-nav-link[aria-current="page"]');
+        if (docActive) {
+            const href = docActive.getAttribute('href');
+            const matchingDocLink = Array.from(mobileNav.querySelectorAll('.mobile-bottom-nav-link')).find(function (link) {
+                return link.getAttribute('href') === href;
+            });
+            if (matchingDocLink) return matchingDocLink;
+        }
+
+        try {
+            const path = new URL(url, window.location.origin).pathname;
+            let targetPath = path;
+            if (path.startsWith('/categories/')) targetPath = '/budget/';
+            else if (path.startsWith('/transactions/')) targetPath = '/transactions/';
+            else if (path.startsWith('/budget/')) targetPath = '/budget/';
+            else if (path.startsWith('/reports/')) targetPath = '/reports/';
+            else if (path.startsWith('/profile/') || path.startsWith('/change-password/')) targetPath = '/profile/';
+            else if (path === '/') targetPath = '/';
+            else return null;
+
+            return Array.from(mobileNav.querySelectorAll('.mobile-bottom-nav-link')).find(function (link) {
+                return new URL(link.href, window.location.origin).pathname === targetPath;
+            }) || null;
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function positionMobileNavIndicator(link, animate) {
+        const mobileNav = document.querySelector('.mobile-bottom-nav');
+        if (!mobileNav || !link) return;
+        const links = Array.from(mobileNav.querySelectorAll('.mobile-bottom-nav-link'));
+        const index = links.indexOf(link);
+        if (index < 0) return;
+
+        const indicator = mobileNav.querySelector('.mobile-nav-active-indicator');
+        if (indicator && !animate) {
+            indicator.style.transition = 'none';
+            mobileNav.style.setProperty('--mobile-nav-position', `${index * 100}%`);
+            window.requestAnimationFrame(function () {
+                indicator.style.transition = '';
+            });
+            return;
+        }
+        mobileNav.style.setProperty('--mobile-nav-position', `${index * 100}%`);
+    }
+
+    function setMobileNavigationPending(link) {
+        const mobileNav = document.querySelector('.mobile-bottom-nav');
+        if (!mobileNav || !link || !mobileNav.contains(link)) return;
+        if (pendingMobileNavLink) pendingMobileNavLink.classList.remove('is-pending');
+        pendingMobileNavLink = link;
+        link.classList.add('is-pending');
+        positionMobileNavIndicator(link, true);
+    }
+
+    function syncMobileNavigation(doc, url, animate) {
+        const mobileNav = document.querySelector('.mobile-bottom-nav');
+        if (!mobileNav) return;
+        const links = Array.from(mobileNav.querySelectorAll('.mobile-bottom-nav-link'));
+        const activeLink = mobileNavLinkForUrl(url || window.location.href, doc);
+        if (!activeLink) return;
+
+        links.forEach(function (link) {
+            const isActive = link === activeLink;
+            link.classList.toggle('is-active', isActive);
+            link.classList.remove('is-pending');
+            if (isActive) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
+        });
+        pendingMobileNavLink = null;
+        positionMobileNavIndicator(activeLink, animate !== false);
+    }
 
     function findPageSkeleton(url) {
         try {
@@ -2293,10 +2375,10 @@ document.addEventListener('DOMContentLoaded', function () {
         if (parsedUrl.origin !== window.location.origin) {
             return false;
         }
-        if (parsedUrl.pathname.indexOf('/reports/export') === 0 || parsedUrl.pathname.indexOf('/profile/export-data') === 0 || parsedUrl.pathname.indexOf('/admin') === 0 || parsedUrl.pathname.indexOf('/logout') === 0) {
+        if (parsedUrl.pathname.indexOf('/reports/export') === 0 || parsedUrl.pathname.indexOf('/profile/export-data') === 0 || parsedUrl.pathname.indexOf('/admin') === 0 || parsedUrl.pathname.indexOf('/control/') === 0 || parsedUrl.pathname.indexOf('/logout') === 0) {
             return false;
         }
-        return true;
+        return Boolean(findPageSkeleton(parsedUrl.href));
     }
 
     function softNavigate(url, options) {
@@ -2308,24 +2390,43 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
+        const nextUrl = new URL(url, window.location.href);
+        const nextFull = nextUrl.pathname + nextUrl.search;
+        const currentFull = window.location.pathname + window.location.search;
+        const scrollYAtNavigation = window.scrollY;
+        if (!opts.isPopState && !opts.force && nextFull === currentFull && !activeNavController) return;
+        if (activeNavController && activeNavTarget === nextFull) return;
+
         if (activeNavController) {
+            if (activeNavSkeletonTimer !== null) window.clearTimeout(activeNavSkeletonTimer);
             activeNavController.abort();
         }
         const controller = new AbortController();
         activeNavController = controller;
+        activeNavTarget = nextFull;
 
         if (opts.sourceNavLink) {
-            triggerLinkTransition(opts.sourceNavLink);
+            if (opts.sourceNavLink.closest('#sidebarNavList')) {
+                triggerLinkTransition(opts.sourceNavLink);
+            }
         }
 
-        if (pageSkeleton) {
-            showPageLoading(url, pageSkeleton);
-        } else {
-            mainContent.classList.remove('is-dashboard-loading', 'is-dashboard-load-error', 'is-page-skeleton-loading', 'is-page-skeleton-error');
-            mainContent.removeAttribute('aria-busy');
-            mainContent.classList.remove('is-page-entering');
-            mainContent.classList.add('is-page-leaving');
+        if (opts.mobileNavLink) {
+            setMobileNavigationPending(opts.mobileNavLink);
+        } else if (opts.isPopState) {
+            setMobileNavigationPending(mobileNavLinkForUrl(nextFull, null));
         }
+        if (isGlassModalOpen()) closeGlassModal({ immediate: true, restoreFocus: false });
+        mainContent.classList.remove('is-page-entering', 'is-page-leaving');
+        mainContent.setAttribute('aria-busy', 'true');
+
+        let skeletonShown = false;
+        activeNavSkeletonTimer = pageSkeleton ? window.setTimeout(function () {
+            if (activeNavController !== controller) return;
+            activeNavSkeletonTimer = null;
+            skeletonShown = true;
+            showPageLoading(url, pageSkeleton);
+        }, 150) : null;
 
         const fetchPage = window.fetch(url, {
             credentials: 'same-origin',
@@ -2346,12 +2447,16 @@ document.addEventListener('DOMContentLoaded', function () {
             if (activeNavController !== controller) {
                 return;
             }
+            if (activeNavSkeletonTimer !== null) window.clearTimeout(activeNavSkeletonTimer);
+            activeNavSkeletonTimer = null;
             const parser = new window.DOMParser();
             const doc = parser.parseFromString(pageData.html, 'text/html');
             const nextMain = doc.getElementById('mainContent');
 
             if (!nextMain) {
-                window.location.href = pageData.finalUrl;
+                activeNavController = null;
+                activeNavTarget = null;
+                window.location.assign(pageData.finalUrl);
                 return;
             }
 
@@ -2361,42 +2466,59 @@ document.addEventListener('DOMContentLoaded', function () {
 
             adoptToastNotifications(doc);
 
+            const finalUrl = new URL(pageData.finalUrl, window.location.origin);
             if (!opts.isPopState) {
-                const currentFull = window.location.pathname + window.location.search;
-                const nextUrlObj = new URL(pageData.finalUrl, window.location.origin);
-                const nextFull = nextUrlObj.pathname + nextUrlObj.search;
-                if (currentFull !== nextFull) {
+                const responseFull = finalUrl.pathname + finalUrl.search;
+                if (currentFull !== responseFull) {
+                    const currentState = window.history.state && typeof window.history.state === 'object' ? window.history.state : {};
+                    window.history.replaceState({ ...currentState, rupioScrollY: scrollYAtNavigation }, '', window.location.href);
                     window.history.pushState({ rupioUrl: pageData.finalUrl }, '', pageData.finalUrl);
                 }
             }
 
             syncSidebarActiveFromDocument(doc, pageData.finalUrl);
-
-            if (!opts.preserveScroll) {
-                window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+            syncMobileNavigation(doc, pageData.finalUrl, true);
+            if (opts.isPopState) {
+                const previousScroll = window.history.state && Number(window.history.state.rupioScrollY);
+                window.scrollTo({ top: Number.isFinite(previousScroll) ? previousScroll : 0, behavior: 'auto' });
+            } else if (!opts.preserveScroll) {
+                window.scrollTo({ top: 0, behavior: 'auto' });
             }
             mainContent.classList.remove('is-page-leaving', 'is-dashboard-loading', 'is-dashboard-load-error', 'is-page-skeleton-loading', 'is-page-skeleton-error');
-            mainContent.removeAttribute('aria-busy');
+            mainContent.setAttribute('aria-busy', 'false');
+            mainContent.querySelectorAll('canvas').forEach(destroyExistingChart);
             mainContent.innerHTML = nextMain.innerHTML;
-            void mainContent.offsetWidth;
-            mainContent.classList.add('is-page-entering');
+            window.requestAnimationFrame(function () {
+                if (mainContent.isConnected) mainContent.classList.add('is-page-entering');
+            });
 
             initPageFeatures(mainContent);
             autoOpenGlassModalIfNeeded(mainContent);
             activeNavController = null;
+            activeNavTarget = null;
         }).catch(function (err) {
             if (activeNavController !== controller) return;
+            if (activeNavSkeletonTimer !== null) window.clearTimeout(activeNavSkeletonTimer);
+            activeNavSkeletonTimer = null;
             if (err && err.name === 'AbortError') {
                 activeNavController = null;
+                activeNavTarget = null;
                 mainContent.classList.remove('is-page-leaving');
+                mainContent.setAttribute('aria-busy', 'false');
                 return;
             }
-            if (pageSkeleton) {
+            syncSidebarActiveFromDocument(document, window.location.href);
+            syncMobileNavigation(document, window.location.href, true);
+            if (pageSkeleton && skeletonShown) {
                 activeNavController = null;
+                activeNavTarget = null;
                 showPageLoadError(url, pageSkeleton);
                 return;
             }
-            window.location.href = url;
+            activeNavController = null;
+            activeNavTarget = null;
+            mainContent.removeAttribute('aria-busy');
+            window.location.assign(url);
         });
     }
 
@@ -3079,7 +3201,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     const redirectUrl = data.json.redirect_url || data.finalUrl;
                     window.setTimeout(function () { window.location.href = redirectUrl; }, glassModalMotionDelay());
                 } else {
-                    softNavigate(window.location.href);
+                    softNavigate(window.location.href, { force: true, preserveScroll: true });
                 }
                 return;
             }
@@ -3195,7 +3317,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     'X-Requested-With': 'Rupio-Finalize-Transaction',
                 },
             }).then(function (response) {
-                if (response.ok) softNavigate(window.location.href, { preserveScroll: true });
+                if (response.ok) softNavigate(window.location.href, { force: true, preserveScroll: true });
             }).catch(function () {});
             toast.classList.add('is-leaving');
             window.setTimeout(function () { toast.remove(); }, 320);
@@ -3217,7 +3339,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 completed = true;
                 window.clearTimeout(finalizeTimer);
                 toast.classList.add('is-leaving');
-                window.setTimeout(function () { softNavigate(window.location.href, { preserveScroll: true }); }, 240);
+                softNavigate(window.location.href, { force: true, preserveScroll: true });
             }).catch(function () {
                 undoButton.disabled = false;
                 undoButton.removeAttribute('aria-busy');
@@ -3290,7 +3412,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (method === 'GET') {
             const filteredUrl = pageFormUrl(form);
             form.classList.add('is-ajax-loading');
-            softNavigate(filteredUrl, { preserveScroll: true });
+            softNavigate(filteredUrl, { force: true, preserveScroll: true });
             return;
         }
         if (form.enctype === 'multipart/form-data' || method !== 'POST') return;
@@ -3322,7 +3444,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     return;
                 }
                 showAjaxToast(result.json.message || 'Changes saved successfully.', 'success');
-                softNavigate(window.location.href);
+                softNavigate(window.location.href, { force: true, preserveScroll: true });
                 return;
             }
             if (!result.ok) throw new Error('Request failed');
@@ -3544,6 +3666,16 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    if (mobileBottomNav) {
+        mobileBottomNav.addEventListener('click', function (event) {
+            const link = event.target.closest('.mobile-bottom-nav-link');
+            if (!link || !shouldSoftNavigate(link, event)) return;
+            event.preventDefault();
+            softNavigate(link.href, { sourceNavLink: link, mobileNavLink: link });
+        });
+        syncMobileNavigation(document, window.location.href, false);
+    }
+
     if (mainContent) {
         mainContent.addEventListener('animationend', function (event) {
             if (event.target === mainContent && event.animationName === 'rupioPageEnter') {
@@ -3581,7 +3713,14 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!input) return;
             const form = input.form;
             window.clearTimeout(liveFilterTimer);
-            if (activeNavController) activeNavController.abort();
+            if (activeNavController) {
+                if (activeNavSkeletonTimer !== null) window.clearTimeout(activeNavSkeletonTimer);
+                activeNavSkeletonTimer = null;
+                activeNavController.abort();
+                activeNavController = null;
+                activeNavTarget = null;
+                syncMobileNavigation(document, window.location.href, true);
+            }
             form.classList.add('is-filtering');
             liveFilterTimer = window.setTimeout(function () {
                 form.classList.remove('is-filtering');
