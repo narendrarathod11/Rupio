@@ -1,9 +1,9 @@
 const CACHE_PREFIX = 'rupio-public-assets-';
-const CACHE_NAME = `${CACHE_PREFIX}v3`;
+const CACHE_NAME = `${CACHE_PREFIX}v4`;
 const PRECACHE_URLS = [
-  '/static/css/style.css?v=131',
+  '/static/css/style.css?v=132',
   '/static/css/pwa.css?v=1',
-  '/static/js/script.js?v=58',
+  '/static/js/script.js?v=59',
   '/static/js/pwa.js?v=1',
   '/static/images/1.png',
   '/static/images/pwa-icon-192.png',

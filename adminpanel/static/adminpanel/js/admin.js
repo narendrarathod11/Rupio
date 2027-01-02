@@ -471,7 +471,33 @@
   window.addEventListener('popstate', () => loadAdminPage(window.location.href, false));
 
   function readJson(id) {try {return JSON.parse(document.getElementById(id)?.textContent || '[]');} catch (_) {return [];}}
-  let overviewControlGlobalsBound = false;
+  const mobileCalendar = window.matchMedia('(max-width: 767.98px)');
+  const openPickerSelector = '.analytics-period-select.is-open, .analytics-date-picker.is-open';
+
+  function bindAdminCalendar(picker, trigger, panel, render) {
+    trigger.addEventListener('click', () => {
+      if (picker.classList.contains('is-open')) {
+        closeAdminPicker(picker);
+        return;
+      }
+      document.querySelectorAll(openPickerSelector).forEach(closeAdminPicker);
+      render();
+      picker.classList.add('is-open');
+      trigger.setAttribute('aria-expanded', 'true');
+      panel.setAttribute('aria-hidden', 'false');
+      panel.removeAttribute('inert');
+      // The top layer keeps the calendar above animated cards without moving it out of its form.
+      if (mobileCalendar.matches && panel.showPopover) {
+        panel.popover = 'manual';
+        panel.showPopover();
+      }
+    });
+  }
+
+  mobileCalendar.addEventListener('change', () => {
+    document.querySelectorAll('.analytics-date-picker.is-open').forEach(closeAdminPicker);
+  });
+
   function initOverviewControls(root) {
     const container = root || document;
     container.querySelectorAll('.analytics-filter').forEach(form => {
@@ -479,24 +505,16 @@
       form.dataset.controlsReady = '1';
       const period = form.querySelector('[data-admin-period-select]');
       const datePicker = form.querySelector('[data-admin-date-picker]');
-      const closePicker = picker => {
-        if (!picker) return;
-        picker.classList.remove('is-open');
-        const trigger = picker.querySelector('button[aria-expanded]');
-        trigger?.setAttribute('aria-expanded', 'false');
-        picker.querySelector('[role="listbox"],.analytics-calendar')?.setAttribute('aria-hidden', 'true');
-        picker.querySelector('[role="listbox"],.analytics-calendar')?.setAttribute('inert', '');
-      };
       if (period) {
         const input = period.querySelector('input[name="period"]'), trigger = period.querySelector('.analytics-period-trigger'), menu = period.querySelector('.analytics-period-menu'), value = period.querySelector('.analytics-period-value');
         trigger.addEventListener('click', () => {
-          const open = !period.classList.contains('is-open'); closePicker(datePicker);
+          const open = !period.classList.contains('is-open'); closeAdminPicker(datePicker);
           period.classList.toggle('is-open', open); trigger.setAttribute('aria-expanded', String(open)); menu.setAttribute('aria-hidden', String(!open)); menu.toggleAttribute('inert', !open);
         });
         menu.querySelectorAll('.analytics-period-option').forEach(option => option.addEventListener('click', () => {
           input.value = option.dataset.value; value.textContent = option.textContent.trim();
           menu.querySelectorAll('.analytics-period-option').forEach(item => item.setAttribute('aria-selected', String(item === option)));
-          closePicker(period);
+          closeAdminPicker(period);
         }));
       }
       if (datePicker) {
@@ -525,17 +543,12 @@
             });days.append(button);
           }
         };
-        trigger.addEventListener('click',()=>{const open=!datePicker.classList.contains('is-open');closePicker(period);datePicker.classList.toggle('is-open',open);trigger.setAttribute('aria-expanded',String(open));panel.setAttribute('aria-hidden',String(!open));panel.toggleAttribute('inert',!open);if(open)render();});
+        bindAdminCalendar(datePicker, trigger, panel, render);
         panel.querySelectorAll('[data-month-step]').forEach(button=>button.addEventListener('click',()=>{visible=new Date(visible.getFullYear(),visible.getMonth()+Number(button.dataset.monthStep),1);render();}));
         panel.querySelector('[data-calendar-clear]').addEventListener('click',()=>{start='';end='';selectingEnd=false;startInput.value='';endInput.value='';sync();render();});
         datePicker.querySelector('.analytics-date-clear')?.addEventListener('click',event=>{event.stopPropagation();start='';end='';selectingEnd=false;startInput.value='';endInput.value='';sync();render();});
-        panel.querySelector('[data-calendar-done]').addEventListener('click',()=>closePicker(datePicker));
+        panel.querySelector('[data-calendar-done]').addEventListener('click',()=>closeAdminPicker(datePicker));
         sync();
-      }
-      if (!overviewControlGlobalsBound) {
-        document.addEventListener('click', event => {document.querySelectorAll('.analytics-period-select.is-open,.analytics-date-picker.is-open').forEach(picker=>{if(!picker.contains(event.target)){picker.classList.remove('is-open');picker.querySelector('button[aria-expanded]')?.setAttribute('aria-expanded','false');const menu=picker.querySelector('[role="listbox"],.analytics-calendar');menu?.setAttribute('aria-hidden','true');menu?.setAttribute('inert','');}});});
-        document.addEventListener('keydown', event=>{if(event.key==='Escape')document.querySelectorAll('.analytics-period-select.is-open,.analytics-date-picker.is-open').forEach(picker=>{picker.classList.remove('is-open');picker.querySelector('button[aria-expanded]')?.setAttribute('aria-expanded','false');const menu=picker.querySelector('[role="listbox"],.analytics-calendar');menu?.setAttribute('aria-hidden','true');menu?.setAttribute('inert','');});});
-        overviewControlGlobalsBound=true;
       }
     });
   }
@@ -590,7 +603,6 @@
       const month=svgNode('text',{x,y:174,'text-anchor':'middle',class:'growth-month-label'},labels);month.textContent=names[i];
     });
   }
-  let adminFilterGlobalsBound = false;
   function initAdminFilterControls(root) {
     const container = root || document;
     container.querySelectorAll('[data-admin-filter-select]').forEach(select => {
@@ -599,7 +611,7 @@
       const input=select.querySelector('input[type="hidden"]'), trigger=select.querySelector('.analytics-period-trigger'), menu=select.querySelector('.analytics-period-menu'), value=select.querySelector('.analytics-period-value');
       trigger.addEventListener('click',()=>{
         const open=!select.classList.contains('is-open');
-        document.querySelectorAll('.admin-filter-select.is-open,.admin-single-date-picker.is-open').forEach(item=>{if(item!==select)closeAdminPicker(item);});
+        document.querySelectorAll(openPickerSelector).forEach(item=>{if(item!==select)closeAdminPicker(item);});
         select.classList.toggle('is-open',open);trigger.setAttribute('aria-expanded',String(open));menu.setAttribute('aria-hidden',String(!open));menu.toggleAttribute('inert',!open);
       });
       menu.querySelectorAll('.analytics-period-option').forEach(option=>option.addEventListener('click',()=>{
@@ -627,23 +639,29 @@
           button.addEventListener('click',event=>{event.stopPropagation();selected=key;input.value=key;sync();render();closeAdminPicker(picker);});days.append(button);
         }
       };
-      trigger.addEventListener('click',()=>{const open=!picker.classList.contains('is-open');document.querySelectorAll('.admin-filter-select.is-open,.admin-single-date-picker.is-open').forEach(item=>{if(item!==picker)closeAdminPicker(item);});picker.classList.toggle('is-open',open);trigger.setAttribute('aria-expanded',String(open));panel.setAttribute('aria-hidden',String(!open));panel.toggleAttribute('inert',!open);if(open)render();});
+      bindAdminCalendar(picker, trigger, panel, render);
       panel.querySelectorAll('[data-month-step]').forEach(button=>button.addEventListener('click',()=>{visible=new Date(visible.getFullYear(),visible.getMonth()+Number(button.dataset.monthStep),1);render();}));
       panel.querySelector('[data-date-clear]').addEventListener('click',()=>{selected='';input.value='';sync();render();});
       panel.querySelector('[data-date-done]').addEventListener('click',()=>closeAdminPicker(picker));
       sync();
     });
-    if(!adminFilterGlobalsBound){
-      document.addEventListener('click',event=>document.querySelectorAll('.admin-filter-select.is-open,.admin-single-date-picker.is-open').forEach(picker=>{if(!picker.contains(event.target))closeAdminPicker(picker);}));
-      document.addEventListener('keydown',event=>{if(event.key==='Escape')document.querySelectorAll('.admin-filter-select.is-open,.admin-single-date-picker.is-open').forEach(closeAdminPicker);});
-      adminFilterGlobalsBound=true;
-    }
   }
   function closeAdminPicker(picker) {
+    if (!picker) return;
+    const panel = picker.querySelector('[role="listbox"],.analytics-calendar');
+    panel?.removeAttribute('popover');
     picker.classList.remove('is-open');
     picker.querySelector('button[aria-expanded]')?.setAttribute('aria-expanded','false');
-    picker.querySelector('[role="listbox"],.analytics-calendar')?.setAttribute('aria-hidden','true');
-    picker.querySelector('[role="listbox"],.analytics-calendar')?.setAttribute('inert','');
+    panel?.setAttribute('aria-hidden','true');
+    panel?.setAttribute('inert','');
   }
+  document.addEventListener('click', event => {
+    document.querySelectorAll(openPickerSelector).forEach(picker => {
+      if (!picker.contains(event.target)) closeAdminPicker(picker);
+    });
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') document.querySelectorAll(openPickerSelector).forEach(closeAdminPicker);
+  });
   initOverviewControls(document); initAdminFilterControls(document); drawLineChart(readJson('financeData')); drawGrowth(readJson('registrationData'));
 })();

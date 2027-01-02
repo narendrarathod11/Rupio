@@ -3735,12 +3735,17 @@ button.is-ajax-loading::after {
     color: #687176;
 }
 
+/* Open calendars move to body. Keep closed calendars out of scrollable forms. */
+.transactions-date-picker > .transactions-date-range-panel {
+    display: none;
+}
+
 .transactions-date-range-panel {
-    position: absolute;
-    z-index: 20;
-    top: calc(100% + 8px);
-    right: 0;
-    width: min(250px, calc(100vw - 1.5rem));
+    position: fixed;
+    z-index: 1120;
+    box-sizing: border-box;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 0.5rem 0.55rem;
     border: 1px solid rgba(255, 255, 255, 0.65);
     border-radius: 16px;
@@ -7235,6 +7240,20 @@ body.rupio-modal-open {
 
 @media (prefers-reduced-motion: reduce) {
     [data-responsive-filter].is-filter-open { animation: none; }
+}
+
+@media (max-width: 767.98px) {
+    [data-filter-select] > .transactions-filter-select-menu { display: none; }
+    .transactions-date-range-panel { transform-origin: center; }
+    .transactions-calendar-header { grid-template-columns: 36px 1fr 36px; }
+    .transactions-calendar-header strong { font-size: .9rem; }
+    .transactions-calendar-nav,
+    .transactions-calendar-day,
+    .transactions-calendar-spacer { width: 36px; height: 36px; padding: 0; }
+    .transactions-calendar-day { font-size: .8125rem; }
+    .transactions-calendar-weekdays span,
+    .transactions-calendar-footer span { font-size: .75rem; }
+    .transactions-calendar-footer button { min-height: 36px; font-size: .8125rem; }
 }
 
 /* Dashboard pocket calculator */

@@ -1230,12 +1230,16 @@ document.addEventListener('DOMContentLoaded', function () {
             if (isOpen) {
                 window.clearTimeout(panel.__rupioCloseTimer);
                 panel.__rupioClosing = false;
+                // Keep the calendar outside the scrolling filter sheet or transaction form.
                 document.body.appendChild(panel);
                 positionPanel();
-                void panel.offsetWidth;
                 window.addEventListener('resize', positionPanel);
+                window.visualViewport?.addEventListener('resize', positionPanel);
+                window.visualViewport?.addEventListener('scroll', positionPanel);
             } else {
                 window.removeEventListener('resize', positionPanel);
+                window.visualViewport?.removeEventListener('resize', positionPanel);
+                window.visualViewport?.removeEventListener('scroll', positionPanel);
             }
             picker.classList.toggle('is-open', isOpen);
             panel.classList.toggle('is-open', isOpen);
@@ -1249,12 +1253,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     } else {
                         panel.remove();
                     }
-                    panel.style.position = '';
                     panel.style.top = '';
                     panel.style.left = '';
-                    panel.style.right = '';
                     panel.style.width = '';
-                    panel.style.zIndex = '';
+                    panel.style.maxHeight = '';
                 });
             }
             if (!isOpen && restoreFocus) {
@@ -1264,13 +1266,24 @@ document.addEventListener('DOMContentLoaded', function () {
 
         function positionPanel() {
             const pickerRect = picker.getBoundingClientRect();
-            const panelWidth = Math.min(250, Math.max(0, window.innerWidth - 24));
-            panel.style.position = 'fixed';
-            panel.style.top = (pickerRect.bottom + 8) + 'px';
-            panel.style.left = (pickerRect.right - panelWidth) + 'px';
-            panel.style.right = 'auto';
+            const viewport = window.visualViewport;
+            const width = viewport?.width ?? document.documentElement.clientWidth;
+            const height = viewport?.height ?? window.innerHeight;
+            const left = viewport?.offsetLeft ?? 0;
+            const top = viewport?.offsetTop ?? 0;
+            const mobile = window.matchMedia('(max-width: 767.98px)').matches;
+            const panelWidth = Math.min(mobile ? 312 : 250, Math.max(0, width - 24));
+            const preferredLeft = mobile ? left + (width - panelWidth) / 2 : pickerRect.right - panelWidth;
+            panel.style.left = Math.max(left + 12, Math.min(preferredLeft, left + width - panelWidth - 12)) + 'px';
             panel.style.width = panelWidth + 'px';
-            panel.style.zIndex = '1120';
+            panel.style.maxHeight = Math.max(0, height - 16) + 'px';
+
+            const panelHeight = panel.offsetHeight;
+            const spaceBelow = top + height - pickerRect.bottom - 16;
+            const spaceAbove = pickerRect.top - top - 16;
+            const placeAbove = spaceBelow < panelHeight && spaceAbove > spaceBelow;
+            const preferredTop = placeAbove ? pickerRect.top - panelHeight - 8 : pickerRect.bottom + 8;
+            panel.style.top = Math.max(top + 8, Math.min(preferredTop, top + height - panelHeight - 8)) + 'px';
         }
         panel.__rupioSetOpen = setOpen;
         registerDropdown(panel, toggle, function () { return picker.classList.contains('is-open'); }, setOpen);
@@ -1345,6 +1358,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             calendarHint.textContent = singleDateMode ? 'Select a date' : (start && !end ? 'Select end date' : 'Select start date');
+            if (panel.classList.contains('is-open')) positionPanel();
         }
 
         function updateDateRangeLabel() {
@@ -1361,11 +1375,11 @@ document.addEventListener('DOMContentLoaded', function () {
             } else if (start && end) {
                 const startYear = start.slice(0, 4);
                 const endYear = end.slice(0, 4);
-                display.textContent = formatDate(start, startYear !== endYear) + ' â€“ ' + formatDate(end, true);
+                display.textContent = formatDate(start, startYear !== endYear) + ' – ' + formatDate(end, true);
             } else if (start) {
-                display.textContent = formatDate(start, true) + ' â€“ Select end date';
+                display.textContent = formatDate(start, true) + ' – Select end date';
             } else {
-                display.textContent = 'Select start date â€“ ' + formatDate(end, true);
+                display.textContent = 'Select start date – ' + formatDate(end, true);
             }
             clearButton.hidden = !start && !end;
             toggle.setAttribute('aria-label', 'Choose date range: ' + display.textContent);
@@ -1401,8 +1415,8 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             updateDateRangeLabel();
             renderCalendar();
-            setOpen(!rangeCompleted, rangeCompleted);
             if (rangeCompleted) {
+                setOpen(false, true);
                 startInput.dispatchEvent(new Event('change', { bubbles: true }));
             }
             const selectedDay = calendarDays.querySelector('[data-date="' + value + '"]');
@@ -2403,6 +2417,8 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!opts.isPopState && !opts.force && nextFull === currentFull && !activeNavController) return;
         if (activeNavController && activeNavTarget === nextFull) return;
 
+        // Live date changes navigate without a form submit or an outside click.
+        closeMobileFilters();
         if (activeNavController) {
             if (activeNavSkeletonTimer !== null) window.clearTimeout(activeNavSkeletonTimer);
             activeNavController.abort();
@@ -3544,6 +3560,15 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    function closeMobileFilters() {
+        if (!document.body.classList.contains('rupio-mobile-filter-open')) return;
+        document.querySelectorAll('[data-responsive-filter].is-filter-open').forEach(function (filterCard) {
+            filterCard.classList.remove('is-filter-open');
+            filterCard.querySelector('[data-responsive-filter-toggle]')?.setAttribute('aria-expanded', 'false');
+        });
+        document.body.classList.remove('rupio-mobile-filter-open');
+    }
+
     document.addEventListener('click', function (event) {
         const mobileFilterToggle = event.target.closest('[data-responsive-filter-toggle]');
         if (mobileFilterToggle && window.matchMedia('(max-width: 767.98px)').matches) {
@@ -3556,12 +3581,8 @@ document.addEventListener('DOMContentLoaded', function () {
             event.preventDefault();
             return;
         }
-        if (document.body.classList.contains('rupio-mobile-filter-open') && !event.target.closest('[data-responsive-filter].is-filter-open')) {
-            document.querySelectorAll('[data-responsive-filter].is-filter-open').forEach(function (filterCard) {
-                filterCard.classList.remove('is-filter-open');
-                filterCard.querySelector('[data-responsive-filter-toggle]')?.setAttribute('aria-expanded', 'false');
-            });
-            document.body.classList.remove('rupio-mobile-filter-open');
+        if (!event.target.closest('[data-responsive-filter].is-filter-open, .transactions-date-range-panel, .transactions-filter-select-menu')) {
+            closeMobileFilters();
         }
 
         const transactionDeleteLink = event.target.closest('.transaction-row .transaction-action-delete[data-undo-url]');
@@ -3713,7 +3734,6 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!form || form.matches('[data-native-submit], .glass-modal-form, .glass-auth-form') || form.closest('.glass-modal-standalone')) {
                 return;
             }
-            if (form.closest('[data-responsive-filter]')) document.body.classList.remove('rupio-mobile-filter-open');
             event.preventDefault();
             submitPageAjaxForm(form);
         });
@@ -3767,11 +3787,7 @@ document.addEventListener('DOMContentLoaded', function () {
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape') {
             if (document.body.classList.contains('rupio-mobile-filter-open')) {
-                document.querySelectorAll('[data-responsive-filter].is-filter-open').forEach(function (filterCard) {
-                    filterCard.classList.remove('is-filter-open');
-                    filterCard.querySelector('[data-responsive-filter-toggle]')?.setAttribute('aria-expanded', 'false');
-                });
-                document.body.classList.remove('rupio-mobile-filter-open');
+                closeMobileFilters();
                 return;
             }
             const openNotification = document.querySelector('[data-notification-bell].is-open');
