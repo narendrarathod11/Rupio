@@ -7,7 +7,7 @@ window.addEventListener('pageshow', function (event) {
 document.addEventListener('DOMContentLoaded', function () {
     const CHART_JS_CDN = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js';
     let chartJsLoadPromise = null;
-    const dropdownRegistry = [];
+    const dropdownRegistry = new WeakMap();
     const tooltipElement = document.createElement('div');
     tooltipElement.className = 'rupio-tooltip';
     tooltipElement.id = 'rupioCustomTooltip';
@@ -49,10 +49,13 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function hideRupioTooltip() {
+        if (!activeTooltipTarget) return;
+        window.removeEventListener('resize', hideRupioTooltip);
         window.clearTimeout(tooltipShowTimer);
         window.clearTimeout(tooltipHideTimer);
         if (activeTooltipTarget) syncTooltipDescription(activeTooltipTarget, false);
         activeTooltipTarget = null;
+        syncScrollListener();
         tooltipElement.classList.remove('is-visible');
     }
 
@@ -70,6 +73,8 @@ document.addEventListener('DOMContentLoaded', function () {
         window.clearTimeout(tooltipHideTimer);
         if (activeTooltipTarget && activeTooltipTarget !== target) syncTooltipDescription(activeTooltipTarget, false);
         activeTooltipTarget = target;
+        syncScrollListener();
+        window.addEventListener('resize', hideRupioTooltip, { passive: true });
         tooltipElement.textContent = text;
         const isSidebarTooltip = Boolean(target.closest('.sidebar-nav .nav-link, #profileDockTrigger, #sidebarBrandLink'))
             && document.body.classList.contains('sidebar-collapsed');
@@ -114,35 +119,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    function prepareTooltips(root) {
-        const container = root || document;
-        if (container.nodeType === Node.ELEMENT_NODE && container.matches('[title], [data-bs-title]')) {
-            prepareTooltipTarget(container);
-        }
-        if (container.querySelectorAll) {
-            container.querySelectorAll('[title], [data-bs-title]').forEach(prepareTooltipTarget);
-        }
-    }
-
-    prepareTooltips(document);
-    const tooltipObserver = new MutationObserver(function (mutations) {
-        mutations.forEach(function (mutation) {
-            if (mutation.type === 'attributes') {
-                prepareTooltipTarget(mutation.target);
-            } else {
-                mutation.addedNodes.forEach(function (node) {
-                    if (node.nodeType === Node.ELEMENT_NODE) prepareTooltips(node);
-                });
-            }
-        });
-    });
-    tooltipObserver.observe(document.documentElement, {
-        subtree: true,
-        childList: true,
-        attributes: true,
-        attributeFilter: ['title', 'data-bs-title'],
-    });
-
+    // Resolve titles lazily on delegated hover/focus, including newly inserted content.
     document.addEventListener('pointerover', function (event) {
         const target = tooltipTargetFor(event.target);
         if (target && (!target.contains(event.relatedTarget))) showRupioTooltip(target, true);
@@ -163,137 +140,135 @@ document.addEventListener('DOMContentLoaded', function () {
             }, 0);
         }
     });
-    window.addEventListener('scroll', hideRupioTooltip, { capture: true, passive: true });
-    window.addEventListener('resize', hideRupioTooltip, { passive: true });
 
     function dropdownMotionDelay() {
         return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 190;
     }
 
-    function pruneDropdownRegistry() {
-        for (let index = dropdownRegistry.length - 1; index >= 0; index -= 1) {
-            const record = dropdownRegistry[index];
-            if (!record.panel.isConnected) {
-                if (record.isOpen()) {
-                    record.setOpen(false, false);
-                }
-                dropdownRegistry.splice(index, 1);
-            }
+    // Closed controls only live as long as their DOM nodes. Only open ones need global work.
+    const dropdownTriggers = new WeakMap();
+    const openDropdowns = new Set();
+    let dismissFrame = 0;
+    let watchingScroll = false;
+
+    function syncScrollListener() {
+        const needed = Boolean(activeTooltipTarget || openDropdowns.size);
+        if (needed === watchingScroll) return;
+        watchingScroll = needed;
+        if (needed) {
+            window.addEventListener('scroll', onOverlayScroll, { capture: true, passive: true });
+        } else {
+            window.removeEventListener('scroll', onOverlayScroll, true);
+            window.cancelAnimationFrame(dismissFrame);
+            dismissFrame = 0;
         }
     }
 
-    function registerDropdown(panel, trigger, isOpen, setOpen) {
-        if (!panel || !trigger) {
-            return;
-        }
-        pruneDropdownRegistry();
-        const existing = dropdownRegistry.find(function (item) { return item.panel === panel; });
-        if (existing) {
-            if (!existing.triggers.includes(trigger)) {
-                existing.triggers.push(trigger);
+    function onOverlayScroll(event) {
+        if (dismissFrame) return;
+        for (const item of openDropdowns) {
+            if (event.target instanceof Node && item.panel.contains(event.target)) {
+                hideRupioTooltip();
+                return;
             }
-            return;
         }
-        dropdownRegistry.push({ panel: panel, trigger: trigger, triggers: [trigger], isOpen: isOpen, setOpen: setOpen });
+        dismissFrame = window.requestAnimationFrame(function () {
+            dismissFrame = 0;
+            hideRupioTooltip();
+            closeRegisteredDropdowns();
+        });
     }
 
-    function dropdownRecordIsActive(record) {
-        return record.isOpen() || Boolean(record.panel.__rupioClosing);
+    function registerDropdown(panel, trigger, setOpen) {
+        if (!panel || !trigger) return;
+        let record = dropdownRegistry.get(panel);
+        if (!record) {
+            record = { panel, setOpen };
+            dropdownRegistry.set(panel, record);
+        }
+        dropdownTriggers.set(trigger, record);
+    }
+
+    function setDropdownActive(panel, active, reposition) {
+        const item = dropdownRegistry.get(panel);
+        if (!item || openDropdowns.has(item) === active) return false;
+        if (active) {
+            openDropdowns.add(item);
+            if (reposition) {
+                let frame = 0;
+                const schedule = function () {
+                    if (frame) return;
+                    frame = window.requestAnimationFrame(function () {
+                        frame = 0;
+                        reposition();
+                    });
+                };
+                window.addEventListener('resize', schedule, { passive: true });
+                window.visualViewport?.addEventListener('resize', schedule, { passive: true });
+                window.visualViewport?.addEventListener('scroll', schedule, { passive: true });
+                item.stopPositioning = function () {
+                    window.removeEventListener('resize', schedule);
+                    window.visualViewport?.removeEventListener('resize', schedule);
+                    window.visualViewport?.removeEventListener('scroll', schedule);
+                    window.cancelAnimationFrame(frame);
+                };
+            }
+        } else {
+            openDropdowns.delete(item);
+            item.stopPositioning?.();
+            item.stopPositioning = null;
+        }
+        syncScrollListener();
+        return true;
     }
 
     function toggleRegisteredDropdown(record) {
-        if (record.isOpen()) {
+        if (openDropdowns.has(record)) {
             record.setOpen(false, false);
             return;
         }
-
-        const conflicts = dropdownRegistry.filter(function (item) {
-            if (item === record || !dropdownRecordIsActive(item)) {
-                return false;
-            }
-            // A nested popover, such as currency choices inside the profile menu,
-            // may remain open with its containing popover.
-            return !item.panel.contains(record.panel);
-        });
-        if (!conflicts.length) {
-            record.setOpen(true, false);
-            return;
+        // Currency choices can stay inside an open profile menu.
+        for (const item of openDropdowns) {
+            if (!item.panel.contains(record.panel)) item.setOpen(false, false);
         }
-
-        conflicts.forEach(function (item) { item.setOpen(false, false); });
-        // Start the new popover immediately while the previous one fades out.
         record.setOpen(true, false);
     }
 
     document.addEventListener('click', function (event) {
-        const record = dropdownRegistry.find(function (item) {
-            return item.triggers.some(function (trigger) { return trigger.contains(event.target); });
-        });
-        if (record) {
+        for (const node of event.composedPath()) {
+            const record = dropdownTriggers.get(node);
+            if (!record) continue;
             event.preventDefault();
             event.stopImmediatePropagation();
             toggleRegisteredDropdown(record);
+            return;
         }
     }, true);
 
     document.addEventListener('click', function (event) {
-        dropdownRegistry.forEach(function (item) {
-            if (item.isOpen() && !item.panel.contains(event.target) && !item.triggers.some(function (trigger) { return trigger.contains(event.target); })) {
-                item.setOpen(false, false);
-            }
-        });
+        for (const item of openDropdowns) {
+            if (!item.panel.contains(event.target)) item.setOpen(false, false);
+        }
     });
 
-    document.addEventListener('click', function (event) {
-        if (event.target.closest('.sidebar-nav .nav-link')) {
-            closeRegisteredDropdowns();
-        }
-    }, true);
-
-    // Listen in capture phase so scrolls inside nested containers are handled too.
-    // Closing instead of repositioning keeps portaled menus attached to their trigger.
-    window.addEventListener('scroll', function (event) {
-        const scrollTarget = event.target;
-        const scrollIsInsideOpenPanel = Boolean(scrollTarget && scrollTarget.nodeType) && dropdownRegistry.some(function (item) {
-            return item.isOpen() && item.panel.contains(scrollTarget);
-        });
-        if (scrollIsInsideOpenPanel) {
-            return;
-        }
-        closeRegisteredDropdowns();
-    }, { capture: true, passive: true });
-
     document.addEventListener('keydown', function (event) {
-        if (event.key !== 'Escape') {
-            return;
-        }
-        const openRecords = dropdownRegistry.filter(function (item) { return item.isOpen(); });
-        const record = openRecords[openRecords.length - 1];
-        if (record) {
-            event.preventDefault();
-            event.stopPropagation();
-            record.setOpen(false, true);
-        }
+        if (event.key !== 'Escape' || !openDropdowns.size) return;
+        event.preventDefault();
+        event.stopPropagation();
+        Array.from(openDropdowns).pop().setOpen(false, true);
     }, true);
 
     function deferDropdownCleanup(panel, cleanup) {
         window.clearTimeout(panel.__rupioCloseTimer);
-        panel.__rupioClosing = true;
         panel.__rupioCloseTimer = window.setTimeout(function () {
             if (!panel.classList.contains('is-open')) {
                 cleanup();
-                panel.__rupioClosing = false;
             }
         }, dropdownMotionDelay());
     }
 
     function closeRegisteredDropdowns() {
-        pruneDropdownRegistry();
-        dropdownRegistry.forEach(function (item) {
-            if (item.isOpen()) {
-                item.setOpen(false, false);
-            }
-        });
+        for (const item of openDropdowns) item.setOpen(false, false);
     }
 
     function initToastNotifications(root) {
@@ -1163,15 +1138,12 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         function setOpen(isOpen, restoreFocus) {
+            if (!setDropdownActive(menu, isOpen, positionMenu)) return;
             if (isOpen) {
                 window.clearTimeout(menu.__rupioCloseTimer);
-                menu.__rupioClosing = false;
                 document.body.appendChild(menu);
                 positionMenu();
                 void menu.offsetWidth;
-                window.addEventListener('resize', positionMenu);
-            } else {
-                window.removeEventListener('resize', positionMenu);
             }
             addControl.classList.toggle('is-open', isOpen);
             menu.classList.toggle('is-open', isOpen);
@@ -1196,8 +1168,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 trigger.focus();
             }
         }
-        menu.__rupioSetOpen = setOpen;
-        registerDropdown(menu, trigger, function () { return addControl.classList.contains('is-open'); }, setOpen);
+        registerDropdown(menu, trigger, setOpen);
     }
 
     function initTransactionsDateRange(root) {
@@ -1227,19 +1198,12 @@ document.addEventListener('DOMContentLoaded', function () {
         visibleMonth = new Date(initialDate.getFullYear(), initialDate.getMonth(), 1);
 
         function setOpen(isOpen, restoreFocus) {
+            if (!setDropdownActive(panel, isOpen, positionPanel)) return;
             if (isOpen) {
                 window.clearTimeout(panel.__rupioCloseTimer);
-                panel.__rupioClosing = false;
                 // Keep the calendar outside the scrolling filter sheet or transaction form.
                 document.body.appendChild(panel);
                 positionPanel();
-                window.addEventListener('resize', positionPanel);
-                window.visualViewport?.addEventListener('resize', positionPanel);
-                window.visualViewport?.addEventListener('scroll', positionPanel);
-            } else {
-                window.removeEventListener('resize', positionPanel);
-                window.visualViewport?.removeEventListener('resize', positionPanel);
-                window.visualViewport?.removeEventListener('scroll', positionPanel);
             }
             picker.classList.toggle('is-open', isOpen);
             panel.classList.toggle('is-open', isOpen);
@@ -1285,8 +1249,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const preferredTop = placeAbove ? pickerRect.top - panelHeight - 8 : pickerRect.bottom + 8;
             panel.style.top = Math.max(top + 8, Math.min(preferredTop, top + height - panelHeight - 8)) + 'px';
         }
-        panel.__rupioSetOpen = setOpen;
-        registerDropdown(panel, toggle, function () { return picker.classList.contains('is-open'); }, setOpen);
+        registerDropdown(panel, toggle, setOpen);
 
         function formatDate(value, includeYear) {
             if (!value) {
@@ -1489,15 +1452,12 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             function setOpen(isOpen, restoreFocus) {
+                if (!setDropdownActive(menu, isOpen, positionMenu)) return;
                 if (isOpen) {
                     window.clearTimeout(menu.__rupioCloseTimer);
-                    menu.__rupioClosing = false;
                     document.body.appendChild(menu);
                     positionMenu();
                     void menu.offsetWidth;
-                    window.addEventListener('resize', positionMenu);
-                } else {
-                    window.removeEventListener('resize', positionMenu);
                 }
                 select.classList.toggle('is-open', isOpen);
                 menu.classList.toggle('is-open', isOpen);
@@ -1548,8 +1508,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     menu.style.maxHeight = Math.max(120, Math.min(260, spaceBelow)) + 'px';
                 }
             }
-            menu.__rupioSetOpen = setOpen;
-            registerDropdown(menu, trigger, function () { return select.classList.contains('is-open'); }, setOpen);
+            registerDropdown(menu, trigger, setOpen);
 
             menu.addEventListener('click', function (event) {
                 const option = event.target.closest('.transactions-filter-select-option');
@@ -1755,18 +1714,16 @@ document.addEventListener('DOMContentLoaded', function () {
                 return;
             }
             function setOpen(isOpen, restoreFocus) {
+                if (!setDropdownActive(menu, isOpen)) return;
                 window.clearTimeout(menu.__rupioCloseTimer);
                 if (isOpen) {
-                    menu.__rupioClosing = false;
                     menu.removeAttribute('data-closing');
                     menu.open = true;
                 } else if (menu.open) {
-                    menu.__rupioClosing = true;
                     menu.setAttribute('data-closing', 'true');
                     menu.open = false;
                     menu.__rupioCloseTimer = window.setTimeout(function () {
                         menu.removeAttribute('data-closing');
-                        menu.__rupioClosing = false;
                     }, dropdownMotionDelay());
                 }
                 summary.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
@@ -1776,8 +1733,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     summary.focus();
                 }
             }
-            menu.__rupioSetOpen = setOpen;
-            registerDropdown(menu, summary, function () { return menu.open; }, setOpen);
+            registerDropdown(menu, summary, setOpen);
         });
     }
 
@@ -2127,6 +2083,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // Responsive mobile sidebar toggle & smooth PJAX navigation
+    const desktopLayout = window.matchMedia('(min-width: 768px)');
     const sidebar = document.getElementById('appSidebar');
     const sidebarOverlay = document.getElementById('sidebarOverlay');
     const sidebarToggle = document.getElementById('sidebarToggle');
@@ -2141,7 +2098,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const profileDockTrigger = document.getElementById('profileDockTrigger');
     const profileDockMenuToggle = document.getElementById('profileDockMenuToggle');
     const profileDockPopover = document.getElementById('profileDockPopover');
-    const profileCurrencyControl = document.getElementById('profileCurrencyControl');
     const profileCurrencyToggle = document.getElementById('profileCurrencyToggle');
     const profileCurrencyOptions = document.getElementById('profileCurrencyOptions');
     const profileCurrencyCurrent = document.getElementById('profileCurrencyCurrent');
@@ -2283,30 +2239,25 @@ document.addEventListener('DOMContentLoaded', function () {
         bindPageLoadRetry(url);
     }
 
-    function updateActivePill(animate) {
-        if (!sidebarNavList || !sidebarActivePill) {
-            return;
-        }
-        const activeLink = sidebarNavList.querySelector('.nav-item:not(.d-none) .nav-link.active');
-        if (!activeLink) {
+    function updateActivePill(animate, activeLink) {
+        if (!desktopLayout.matches || !sidebarNavList || !sidebarActivePill) return;
+        const link = activeLink || sidebarNavList.querySelector('.nav-item:not(.d-none) .nav-link.active');
+        if (!link) {
             sidebarActivePill.style.opacity = '0';
             return;
         }
+        const top = link.offsetTop;
+        const height = link.offsetHeight;
         sidebarNavList.classList.add('has-sliding-pill');
-        if (!animate) {
-            sidebarActivePill.style.transition = 'none';
-        }
-        sidebarActivePill.style.height = activeLink.offsetHeight + 'px';
-        sidebarActivePill.style.transform = 'translate3d(0, ' + activeLink.offsetTop + 'px, 0)';
+        if (!animate) sidebarActivePill.style.transition = 'none';
+        sidebarActivePill.style.height = height + 'px';
+        sidebarActivePill.style.transform = 'translate3d(0, ' + top + 'px, 0)';
         sidebarActivePill.style.opacity = '1';
         if (!animate) {
-            sidebarActivePill.offsetHeight;
-            window.requestAnimationFrame(function () {
-                sidebarActivePill.style.transition = '';
-            });
+            window.requestAnimationFrame(function () { sidebarActivePill.style.transition = ''; });
         }
         try {
-            window.sessionStorage.setItem(NAV_LAST_ACTIVE_KEY, String(activeLink.offsetTop));
+            window.sessionStorage.setItem(NAV_LAST_ACTIVE_KEY, String(top));
         } catch (e) {
             // Ignore storage errors
         }
@@ -2317,25 +2268,26 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
         const currentActive = sidebarNavList.querySelector('.nav-link.active');
-        const fromTop = currentActive ? currentActive.offsetTop : targetLink.offsetTop;
-        const toTop = targetLink.offsetTop;
+        if (desktopLayout.matches) {
+            const fromTop = currentActive ? currentActive.offsetTop : targetLink.offsetTop;
+            const toTop = targetLink.offsetTop;
 
-        try {
-            window.sessionStorage.setItem(NAV_TRANSITION_KEY, JSON.stringify({
-                fromTop: fromTop,
-                toTop: toTop,
-                ts: Date.now(),
-            }));
-            window.sessionStorage.setItem(NAV_LAST_ACTIVE_KEY, String(toTop));
-        } catch (e) {
-            // Ignore storage errors
+            try {
+                window.sessionStorage.setItem(NAV_TRANSITION_KEY, JSON.stringify({
+                    fromTop: fromTop,
+                    toTop: toTop,
+                    ts: Date.now(),
+                }));
+                window.sessionStorage.setItem(NAV_LAST_ACTIVE_KEY, String(toTop));
+            } catch (e) {
+                // Ignore storage errors
+            }
         }
-
         if (currentActive && currentActive !== targetLink) {
             currentActive.classList.remove('active');
         }
         targetLink.classList.add('active');
-        updateActivePill(true);
+        updateActivePill(true, targetLink);
     }
 
     function syncSidebarActiveFromDocument(doc, fallbackUrl) {
@@ -2545,30 +2497,14 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function isDesktopOrTablet() {
-        return window.innerWidth >= 768;
-    }
-
-    function syncTooltips(isCollapsed) {
-        prepareTooltips(document);
-        if (!isCollapsed || !isDesktopOrTablet()) hideRupioTooltip();
+        return desktopLayout.matches;
     }
 
     function syncBrandAccessibility(isCollapsed) {
-        if (!sidebarBrandLink) {
-            return;
-        }
-        if (!isDesktopOrTablet()) {
-            sidebarBrandLink.setAttribute('aria-label', 'Close navigation');
-            sidebarBrandLink.removeAttribute('title');
-            return;
-        }
-        if (isCollapsed) {
-            sidebarBrandLink.setAttribute('aria-label', 'Expand sidebar');
-            sidebarBrandLink.setAttribute('title', 'Expand sidebar');
-        } else {
-            sidebarBrandLink.setAttribute('aria-label', 'Collapse sidebar');
-            sidebarBrandLink.setAttribute('title', 'Collapse sidebar');
-        }
+        if (!sidebarBrandLink) return;
+        const label = desktopLayout.matches ? (isCollapsed ? 'Expand sidebar' : 'Collapse sidebar') : 'Close navigation';
+        sidebarBrandLink.setAttribute('aria-label', label);
+        sidebarBrandLink.dataset.rupioTooltip = label;
     }
 
     function setCollapsed(collapsed) {
@@ -2579,7 +2515,7 @@ document.addEventListener('DOMContentLoaded', function () {
             // Ignore storage errors in restricted browsing modes
         }
         syncBrandAccessibility(collapsed);
-        syncTooltips(collapsed);
+        hideRupioTooltip();
     }
 
     function closeSidebar() {
@@ -2595,13 +2531,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!profileDock || !profileDockPopover) {
             return;
         }
-        window.clearTimeout(profileDockPopover.__rupioCloseTimer);
-        profileDockPopover.__rupioClosing = !isOpen;
-        if (!isOpen) {
-            profileDockPopover.__rupioCloseTimer = window.setTimeout(function () {
-                profileDockPopover.__rupioClosing = false;
-            }, dropdownMotionDelay());
-        }
+        if (!setDropdownActive(profileDockPopover, isOpen)) return;
         profileDockPopover.classList.toggle('is-open', isOpen);
         profileDockPopover.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
         profileDockPopover.toggleAttribute('inert', !isOpen);
@@ -2621,7 +2551,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function toggleProfilePopover() {
         if (profileDockPopover) {
-            const record = dropdownRegistry.find(function (item) { return item.panel === profileDockPopover; });
+            const record = dropdownRegistry.get(profileDockPopover);
             if (record) {
                 toggleRegisteredDropdown(record);
             } else {
@@ -2634,13 +2564,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!profileCurrencyOptions || !profileCurrencyToggle) {
             return;
         }
-        window.clearTimeout(profileCurrencyOptions.__rupioCloseTimer);
-        profileCurrencyOptions.__rupioClosing = !isOpen;
-        if (!isOpen) {
-            profileCurrencyOptions.__rupioCloseTimer = window.setTimeout(function () {
-                profileCurrencyOptions.__rupioClosing = false;
-            }, dropdownMotionDelay());
-        }
+        if (!setDropdownActive(profileCurrencyOptions, isOpen)) return;
         profileCurrencyOptions.classList.toggle('is-open', isOpen);
         profileCurrencyOptions.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
         profileCurrencyOptions.toggleAttribute('inert', !isOpen);
@@ -2650,23 +2574,9 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-    registerDropdown(
-        profileDockPopover,
-        profileDockTrigger || profileDockMenuToggle,
-        function () { return Boolean(profileDockPopover && profileDockPopover.classList.contains('is-open')); },
-        setProfilePopoverOpen
-    );
-    if (profileDockTrigger && profileDockMenuToggle) {
-        registerDropdown(profileDockPopover, profileDockMenuToggle, function () {
-            return profileDockPopover.classList.contains('is-open');
-        }, setProfilePopoverOpen);
-    }
-    registerDropdown(
-        profileCurrencyOptions,
-        profileCurrencyToggle,
-        function () { return Boolean(profileCurrencyOptions && profileCurrencyOptions.classList.contains('is-open')); },
-        setCurrencyOptionsOpen
-    );
+    registerDropdown(profileDockPopover, profileDockTrigger, setProfilePopoverOpen);
+    registerDropdown(profileDockPopover, profileDockMenuToggle, setProfilePopoverOpen);
+    registerDropdown(profileCurrencyOptions, profileCurrencyToggle, setCurrencyOptionsOpen);
 
     function selectCurrency(currencyCode, persist) {
         const selectedOption = profileCurrencyChoices.find(function (option) {
@@ -3517,10 +3427,6 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         }
 
-        glassModal.addEventListener('scroll', function () {
-            closeRegisteredDropdowns();
-        }, { passive: true });
-
         glassModal.addEventListener('keydown', function (event) {
             if (event.key !== 'Tab' || !isGlassModalOpen()) {
                 return;
@@ -3640,7 +3546,6 @@ document.addEventListener('DOMContentLoaded', function () {
             document.body.classList.add('sidebar-collapsed');
         }
         syncBrandAccessibility(document.body.classList.contains('sidebar-collapsed'));
-        syncTooltips(document.body.classList.contains('sidebar-collapsed'));
     }
 
     if (sidebarToggle) {
@@ -3668,14 +3573,6 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             if (event.target.closest('.profile-dock-signout, a.profile-dock-menu-item')) {
                 setProfilePopoverOpen(false);
-            }
-        });
-        document.addEventListener('click', function (event) {
-            if (!profileDock.contains(event.target)) {
-                setCurrencyOptionsOpen(false);
-                setProfilePopoverOpen(false);
-            } else if (!profileCurrencyControl || !profileCurrencyControl.contains(event.target)) {
-                setCurrencyOptionsOpen(false);
             }
         });
     }
@@ -3777,12 +3674,33 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    window.addEventListener('resize', function () {
-        const isCollapsed = document.body.classList.contains('sidebar-collapsed');
-        syncBrandAccessibility(isCollapsed);
-        syncTooltips(isCollapsed);
-        updateActivePill(false);
-    });
+    if (sidebar) {
+        let previousWidth = window.innerWidth;
+        let resizeTimer;
+        let pillFrame;
+        function schedulePillUpdate() {
+            window.cancelAnimationFrame(pillFrame);
+            pillFrame = window.requestAnimationFrame(function () { updateActivePill(false); });
+        }
+        function handleLayoutChange() {
+            window.clearTimeout(resizeTimer);
+            previousWidth = window.innerWidth;
+            hideRupioTooltip();
+            closeRegisteredDropdowns();
+            closeMobileFilters();
+            syncBrandAccessibility(document.body.classList.contains('sidebar-collapsed'));
+            if (desktopLayout.matches) schedulePillUpdate();
+        }
+        desktopLayout.addEventListener('change', handleLayoutChange);
+        window.addEventListener('resize', function () {
+            const width = window.innerWidth;
+            if (width === previousWidth) return;
+            previousWidth = width;
+            if (!desktopLayout.matches) return;
+            window.clearTimeout(resizeTimer);
+            resizeTimer = window.setTimeout(schedulePillUpdate, 100);
+        }, { passive: true });
+    }
 
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape') {

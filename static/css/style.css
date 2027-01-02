@@ -57,7 +57,7 @@ input[type="submit"] {
 
 html {
     width: 100%;
-    min-height: 100vh;
+    min-height: 100svh;
     margin: 0;
     padding: 0;
     scrollbar-gutter: stable;
@@ -66,10 +66,10 @@ html {
 
 body {
     width: 100%;
-    min-height: 100vh;
+    min-height: 100svh;
     margin: 0;
     padding: 0;
-    overflow-x: hidden;
+    overflow-x: clip;
     background-color: #F3F3F2;
     color: var(--rupio-text);
     font-family: var(--rupio-font-family);
@@ -95,7 +95,7 @@ body:not(.rupio-ready) .profile-dock-meta {
 
 /* Authentication layout */
 .auth-wrapper {
-    min-height: 100vh;
+    min-height: 100svh;
     background-color: var(--rupio-warm-white);
     padding: 2rem 1rem;
 }
@@ -178,7 +178,7 @@ body:not(.rupio-ready) .profile-dock-meta {
 
 /* Reference split-screen layout for login and registration. */
 .auth-page {
-    min-height: 100vh;
+    min-height: 100svh;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -641,7 +641,7 @@ body:not(.rupio-ready) .profile-dock-meta {
 .app-layout {
     display: flex;
     width: 100%;
-    min-height: 100vh;
+    min-height: 100svh;
     margin: 0;
     padding: 0;
     border-radius: 0;
@@ -754,7 +754,6 @@ body:not(.rupio-ready) .profile-dock-meta {
     pointer-events: none;
     z-index: 0;
     opacity: 0;
-    will-change: transform, height, opacity;
     transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), height 0.22s ease, opacity 0.18s ease, box-shadow 0.2s ease;
 }
 
@@ -1017,7 +1016,6 @@ body:not(.rupio-ready) .profile-dock-meta {
     pointer-events: none;
     transform: translate3d(0, 6px, 0) scale(0.97);
     visibility: hidden;
-    will-change: opacity, transform;
     -webkit-backdrop-filter: var(--rupio-glass-blur);
     backdrop-filter: var(--rupio-glass-blur);
     transition: opacity 220ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 220ms ease;
@@ -1224,7 +1222,7 @@ a.profile-dock-menu-item:hover {
     margin-left: 236px;
     min-width: 0;
     width: calc(100% - 236px);
-    min-height: 100vh;
+    min-height: 100svh;
     display: flex;
     flex-direction: column;
     background-color: #F3F3F2;
@@ -1232,16 +1230,6 @@ a.profile-dock-menu-item:hover {
     border-radius: 0;
     box-shadow: none;
     transition: margin-left 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.mobile-topbar {
-    background-color: #F3F3F2;
-    border-bottom: none;
-    border-radius: 0;
-    padding: 0.75rem 1rem;
-    position: sticky;
-    top: 0;
-    z-index: 1030;
 }
 
 .main-content {
@@ -1386,9 +1374,7 @@ a.profile-dock-menu-item:hover {
     border: 1px solid rgba(255, 255, 255, 0.65);
     border-radius: 0.75rem;
     padding: 1.25rem 1.35rem;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.07);
-    -webkit-backdrop-filter: var(--rupio-glass-blur);
-    backdrop-filter: var(--rupio-glass-blur);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.055);
 }
 
 .summary-label {
@@ -1601,7 +1587,7 @@ a.profile-dock-menu-item:hover {
     --profile-border: #E6E8EA;
     font-family: var(--rupio-font-family);
     color: var(--profile-ink);
-    animation: profile-page-in 420ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+    animation: profile-page-in 420ms cubic-bezier(0.2, 0.75, 0.25, 1) backwards;
 }
 
 .profile-page button,
@@ -1646,7 +1632,7 @@ a.profile-dock-menu-item:hover {
     border-radius: 15px;
     background: rgba(255, 255, 255, 0.94);
     box-shadow: 0 5px 18px rgba(26, 29, 31, 0.045);
-    animation: profile-page-in 460ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+    animation: profile-page-in 460ms cubic-bezier(0.2, 0.75, 0.25, 1) backwards;
 }
 
 .profile-account-card { margin-bottom: 0.9rem; padding: 1.15rem 1.4rem 1.05rem; }
@@ -1884,9 +1870,7 @@ a.profile-dock-menu-item:hover {
     border: 1px solid rgba(255, 255, 255, 0.65);
     border-radius: 0.625rem;
     padding: 1.15rem;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.07);
-    -webkit-backdrop-filter: var(--rupio-glass-blur);
-    backdrop-filter: var(--rupio-glass-blur);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.055);
 }
 
 /* =========================================================
@@ -1979,9 +1963,7 @@ a.profile-dock-menu-item:hover {
     border: 1px solid rgba(255, 255, 255, 0.65);
     border-radius: 24px;
     padding: 24px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.07);
-    -webkit-backdrop-filter: var(--rupio-glass-blur);
-    backdrop-filter: var(--rupio-glass-blur);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.055);
 }
 
 .dash-card-header {
@@ -3030,7 +3012,7 @@ button.is-ajax-loading::after {
     justify-content: space-between;
     gap: 1rem;
     margin-bottom: 0.125rem;
-    animation: transactionsSurfaceIn 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: transactionsSurfaceIn 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .transactions-page-header h1 {
@@ -3259,16 +3241,14 @@ button.is-ajax-loading::after {
     border: 1px solid rgba(255, 255, 255, 0.65);
     border-radius: 21px;
     background: rgba(255, 255, 255, 0.84);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.07);
-    -webkit-backdrop-filter: var(--rupio-glass-blur);
-    backdrop-filter: var(--rupio-glass-blur);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.055);
 }
 
 .transactions-summary {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     padding: 1.25rem 1.5rem;
-    animation: transactionsSurfaceIn 560ms 50ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: transactionsSurfaceIn 560ms 50ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .transactions-summary-item {
@@ -3408,7 +3388,7 @@ button.is-ajax-loading::after {
     position: relative;
     z-index: 2;
     padding: 1rem 1.125rem;
-    animation: transactionsSurfaceIn 560ms 100ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: transactionsSurfaceIn 560ms 100ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .transactions-filter-form {
@@ -3971,7 +3951,7 @@ button.is-ajax-loading::after {
 .transactions-list-card {
     min-width: 0;
     padding: 1.25rem 1.375rem 1rem;
-    animation: transactionsSurfaceIn 560ms 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: transactionsSurfaceIn 560ms 150ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .transactions-list-header {
@@ -4010,7 +3990,7 @@ button.is-ajax-loading::after {
     min-height: 58px;
     padding: 0.5rem 0.25rem;
     border-bottom: 1px solid rgba(111, 118, 126, 0.13);
-    animation: transactionsRowIn 420ms both;
+    animation: transactionsRowIn 420ms backwards;
     transition: background-color 180ms ease, transform 360ms cubic-bezier(0.22, 1, 0.36, 1), height 380ms cubic-bezier(0.22, 1, 0.36, 1), padding 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease, border-color 300ms ease;
 }
 
@@ -4471,9 +4451,7 @@ button.is-ajax-loading::after {
     border: 1px solid rgba(255, 255, 255, 0.65);
     border-radius: 21px;
     background: rgba(255, 255, 255, 0.84);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.07);
-    -webkit-backdrop-filter: var(--rupio-glass-blur);
-    backdrop-filter: var(--rupio-glass-blur);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.055);
 }
 .reports-filter-form {
     display: grid;
@@ -4552,7 +4530,7 @@ button.is-ajax-loading::after {
 .reports-empty-state p { max-width: 290px; margin: 0; font-size: 0.72rem; }
 .reports-summary-card { min-height: 210px; }
 .reports-empty-compact { min-height: 150px; }
-.reports-enter { animation: reports-rise var(--motion-slow) var(--ease-spring) both; }
+.reports-enter { animation: reports-rise var(--motion-slow) var(--ease-spring) backwards; }
 .reports-chart-grid .reports-enter:nth-child(2), .reports-summary-grid .reports-enter:nth-child(2) { animation-delay: 45ms; }
 .reports-chart-grid .reports-enter:nth-child(3), .reports-summary-grid .reports-enter:nth-child(3) { animation-delay: 90ms; }
 .reports-summary-grid .reports-enter:nth-child(4) { animation-delay: 135ms; }
@@ -4608,77 +4586,6 @@ button.is-ajax-loading::after {
     .categories-page-header { margin-bottom: 0; padding-bottom: 12px; }
 }
 
-@media (max-width: 767.98px) {
-    .mobile-bottom-nav {
-        right: 10px;
-        bottom: calc(8px + env(safe-area-inset-bottom));
-        left: 10px;
-        width: auto;
-        min-height: 66px;
-        padding: 5px;
-        border: 1px solid rgba(255, 255, 255, .72);
-        border-radius: 25px;
-        background: rgba(250, 250, 249, .72);
-        box-shadow: 0 10px 32px rgba(28, 32, 36, .14), inset 0 1px rgba(255, 255, 255, .9);
-        -webkit-backdrop-filter: blur(26px) saturate(1.65);
-        backdrop-filter: blur(26px) saturate(1.65);
-    }
-    .mobile-nav-active-indicator {
-        position: absolute;
-        z-index: 0;
-        top: 6px;
-        bottom: 6px;
-        left: 6px;
-        width: calc((100% - 12px) / 5);
-        border: 1px solid rgba(255, 255, 255, .86);
-        border-radius: 19px;
-        background: rgba(255, 255, 255, .86);
-        box-shadow: 0 3px 12px rgba(25, 29, 33, .09), inset 0 1px rgba(255, 255, 255, .95);
-        -webkit-backdrop-filter: blur(14px) saturate(1.45);
-        backdrop-filter: blur(14px) saturate(1.45);
-        pointer-events: none;
-        transform: translate3d(var(--mobile-nav-position, 0%), 0, 0);
-        transition: transform .46s cubic-bezier(.22, 1, .36, 1);
-        will-change: transform;
-    }
-    .mobile-bottom-nav-link {
-        z-index: 1;
-        min-width: 0;
-        min-height: 54px;
-        border: 1px solid transparent;
-        border-radius: 18px;
-        background: transparent;
-        transition: color .28s ease, background-color .32s ease, border-color .32s ease,
-            box-shadow .32s ease, transform .32s cubic-bezier(.2,.8,.2,1);
-    }
-    .mobile-bottom-nav-link i {
-        font-size: 1.18rem;
-        transition: transform .34s cubic-bezier(.2,.8,.2,1);
-    }
-    .mobile-bottom-nav-link span {
-        font-size: .62rem;
-        letter-spacing: .005em;
-        transition: color .25s ease, font-weight .25s ease;
-    }
-    .mobile-bottom-nav-link.is-active {
-        border-color: transparent;
-        background: transparent;
-        box-shadow: none;
-        animation: none;
-    }
-    .mobile-bottom-nav-link.is-active i { transform: translateY(-1px) scale(1.08); }
-}
-
-@keyframes mobileNavActive {
-    0% { opacity: .75; transform: scale(.94); }
-    70% { transform: scale(1.025); }
-    100% { opacity: 1; transform: scale(1); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .mobile-bottom-nav-link.is-active { animation: none; }
-}
-
 .transactions-pagination {
     padding-top: 1rem;
 }
@@ -4715,7 +4622,7 @@ button.is-ajax-loading::after {
 .categories-page {
     width: 100%;
     max-width: 1320px;
-    min-height: calc(100vh - 3.5rem);
+    min-height: calc(100svh - 3.5rem);
     margin: -1.75rem auto;
     padding: 1.75rem 0;
     color: #1A1D1F;
@@ -5002,7 +4909,7 @@ button.is-ajax-loading::after {
     overflow: visible;
     margin-bottom: 1rem;
     padding: 1.25rem;
-    animation: categorySectionEntrance 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation: categorySectionEntrance 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 
 .category-section:has(.category-item-actions[open]),
@@ -5112,14 +5019,12 @@ button.is-ajax-loading::after {
     border: 1px solid #EAEAEA;
     border-radius: 13px;
     background: rgba(255, 255, 255, 0.96);
-    -webkit-backdrop-filter: blur(8px) saturate(1.05);
-    backdrop-filter: blur(8px) saturate(1.05);
     box-shadow: 0 2px 6px rgba(31, 41, 55, 0.025);
     transition: border-color 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
         background-color 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
         box-shadow 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
         transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
-    animation: categoryItemEntrance 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation: categoryItemEntrance 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 
 .category-item:hover {
@@ -5354,7 +5259,7 @@ button.is-ajax-loading::after {
 
 @media (max-width: 767.98px) {
     .categories-page {
-        min-height: calc(100vh - 2.5rem);
+        min-height: calc(100svh - 2.5rem);
         margin: -1.25rem -1rem;
         padding: 1.25rem 1rem;
     }
@@ -5633,7 +5538,7 @@ button.is-ajax-loading::after {
     display: flex;
     width: 100%;
     max-width: 1320px;
-    min-height: calc(100vh - 3.5rem);
+    min-height: calc(100svh - 3.5rem);
     flex-direction: column;
     gap: 1rem;
     margin: -1.75rem auto;
@@ -5819,7 +5724,7 @@ button.is-ajax-loading::after {
 .budget-surface {
     position: relative;
     padding: 1.25rem;
-    animation: budgetSurfaceIn 480ms 80ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation: budgetSurfaceIn 480ms 80ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 
 .budget-surface-header {
@@ -6053,7 +5958,7 @@ button.is-ajax-loading::after {
     border-radius: 17px;
     background: #FFFFFF;
     box-shadow: 0 3px 10px rgba(26, 29, 31, 0.025);
-    animation: budgetCardIn 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation: budgetCardIn 380ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
     transition: border-color 240ms ease, box-shadow 260ms ease, background-color 240ms ease, transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -6318,7 +6223,7 @@ body.rupio-modal-open {
 }
 
 .glass-modal-standalone {
-    min-height: calc(100vh - 5rem);
+    min-height: calc(100svh - 5rem);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -7013,14 +6918,13 @@ body.rupio-modal-open {
 
 @media (max-width: 767.98px) {
     html, body { width: 100%; min-width: 320px; overflow-x: clip; }
-    .app-layout { display: block; min-height: 100dvh; overflow: visible; }
+    .app-layout { display: block; min-height: 100svh; overflow: visible; }
     .app-sidebar, .sidebar-overlay { display: none !important; }
-    .app-main { width: 100%; min-height: 100dvh; margin: 0; }
+    .app-main { width: 100%; min-height: 100svh; margin: 0; }
     .mobile-topbar {
         position: sticky; top: 0; display: flex !important; min-height: 56px; height: 56px;
         align-items: center; justify-content: space-between; gap: 12px; padding: 5px 16px;
-        border-bottom: 1px solid rgba(220,222,226,.68); background: rgba(247,247,246,.83);
-        -webkit-backdrop-filter: blur(18px) saturate(1.35); backdrop-filter: blur(18px) saturate(1.35);
+        border-bottom: 1px solid rgba(220,222,226,.68); background: #f7f7f7;
         z-index: 1030;
     }
     .mobile-topbar-brand { display: inline-flex; width: 48px; height: 46px; align-items: center; justify-content: flex-start; }
@@ -7029,25 +6933,6 @@ body.rupio-modal-open {
     .mobile-topbar .rupio-notification-trigger { width: 42px; height: 42px; }
     .main-content { width: 100%; min-width: 0; padding: 12px 16px calc(96px + env(safe-area-inset-bottom)); overflow: visible; }
     .main-content [data-notification-bell] { display: none !important; }
-    .mobile-bottom-nav {
-        position: fixed; right: 0; bottom: 0; left: 0; z-index: 1000;
-        display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
-        min-height: calc(66px + env(safe-area-inset-bottom)); padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
-        border-top: 1px solid rgba(224,226,229,.75); background: rgba(250,250,249,.78);
-        -webkit-backdrop-filter: blur(22px) saturate(1.55); backdrop-filter: blur(22px) saturate(1.55);
-        box-shadow: 0 -8px 26px rgba(32,36,40,.07);
-    }
-    .mobile-bottom-nav-link {
-        position: relative; display: flex; min-width: 44px; min-height: 50px; flex-direction: column;
-        align-items: center; justify-content: center; gap: 3px; border-radius: 13px; color: #777e85;
-        text-decoration: none; -webkit-tap-highlight-color: transparent;
-        transition: color .2s ease, background-color .2s ease, transform .2s ease;
-    }
-    .mobile-bottom-nav-link i { font-size: 1.15rem; line-height: 1; transition: transform .22s cubic-bezier(.2,.8,.2,1); }
-    .mobile-bottom-nav-link span { font-size: .62rem; font-weight: 500; line-height: 1.1; }
-    .mobile-bottom-nav-link.is-active { background: rgba(230,232,234,.7); color: #17191b; font-weight: 650; }
-    .mobile-bottom-nav-link.is-active i { transform: translateY(-1px) scale(1.06); }
-    .mobile-bottom-nav-link:active { transform: scale(.94); }
     .dash-page, .transactions-page, .categories-page, .budget-page, .reports-page, .profile-page { min-width: 0; width: 100%; }
     .dash-page { gap: 12px; }
     .dash-header { align-items: center; gap: 8px; margin: 0 0 2px; }
@@ -7468,8 +7353,6 @@ body.rupio-modal-open {
 
 @media (max-width: 380px) {
     .main-content { padding-right: 10px; padding-left: 10px; }
-    .mobile-bottom-nav { padding-right: 4px; padding-left: 4px; }
-    .mobile-bottom-nav-link { min-width: 0; }
     .mobile-bottom-nav-link span { font-size: .6rem; }
     .auth-page { padding-right: 10px; padding-left: 10px; }
     .transactions-page-header h1,
@@ -7591,6 +7474,10 @@ body.rupio-modal-open {
 /* Floating mobile navigation with a single sliding glass active state. */
 @media (max-width: 767.98px) {
     .mobile-bottom-nav {
+        position: fixed;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        z-index: 1000;
         right: 10px;
         bottom: calc(8px + env(safe-area-inset-bottom));
         left: 10px;
@@ -7599,10 +7486,10 @@ body.rupio-modal-open {
         padding: 5px;
         border: 1px solid rgba(255, 255, 255, .72);
         border-radius: 25px;
-        background: rgba(250, 250, 249, .72);
-        box-shadow: 0 10px 32px rgba(28, 32, 36, .14), inset 0 1px rgba(255, 255, 255, .9);
-        -webkit-backdrop-filter: blur(26px) saturate(1.65);
-        backdrop-filter: blur(26px) saturate(1.65);
+        background: rgba(250, 250, 249, .94);
+        box-shadow: 0 4px 16px rgba(28, 32, 36, .08);
+        -webkit-backdrop-filter: blur(8px);
+        backdrop-filter: blur(8px);
     }
     .mobile-nav-active-indicator {
         position: absolute;
@@ -7614,30 +7501,22 @@ body.rupio-modal-open {
         border: 1px solid rgba(255, 255, 255, .86);
         border-radius: 19px;
         background: rgba(255, 255, 255, .86);
-        box-shadow: 0 3px 12px rgba(25, 29, 33, .09), inset 0 1px rgba(255, 255, 255, .95);
-        -webkit-backdrop-filter: blur(14px) saturate(1.45);
-        backdrop-filter: blur(14px) saturate(1.45);
+        box-shadow: 0 2px 5px rgba(25, 29, 33, .05);
         pointer-events: none;
         transform: translate3d(var(--mobile-nav-position, 0%), 0, 0);
-        transition: transform .46s cubic-bezier(.22, 1, .36, 1);
-        will-change: transform;
+        transition: transform .18s cubic-bezier(.22, 1, .36, 1);
     }
     .mobile-bottom-nav-link {
-        z-index: 1;
-        min-width: 0;
-        min-height: 54px;
-        border: 1px solid transparent;
-        border-radius: 18px;
-        background: transparent;
-        transition: color .28s ease, transform .32s cubic-bezier(.2,.8,.2,1);
+        position: relative; z-index: 1; display: flex; min-width: 0; min-height: 48px; flex-direction: column;
+        align-items: center; justify-content: center; gap: 3px; border: 1px solid transparent; border-radius: 18px;
+        color: #777e85; text-decoration: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+        transition: color .16s ease, transform .09s ease;
     }
-    .mobile-bottom-nav-link i { transition: transform .34s cubic-bezier(.2,.8,.2,1); }
-    .mobile-bottom-nav-link.is-active {
-        border-color: transparent;
-        background: transparent;
-        box-shadow: none;
-        animation: none;
-    }
+    .mobile-bottom-nav-link i { font-size: 1.15rem; line-height: 1; transition: transform .34s cubic-bezier(.2,.8,.2,1); }
+    .mobile-bottom-nav-link span { font-size: .62rem; font-weight: 500; line-height: 1.1; letter-spacing: .005em; }
+    .mobile-bottom-nav-link:active { transform: scale(.97); }
+    .mobile-bottom-nav-link.is-active, .mobile-bottom-nav-link.is-pending { color: #17191b; }
+    .mobile-bottom-nav-link.is-active { font-weight: 650; }
     .mobile-bottom-nav-link.is-active i { transform: translateY(-1px) scale(1.08); }
 }
 
@@ -7645,19 +7524,13 @@ body.rupio-modal-open {
     .mobile-nav-active-indicator { transition: none; }
 }
 
-/* Keep navigation feedback immediate while reserving loading motion for slow requests. */
 @media (max-width: 767.98px) {
-    .mobile-bottom-nav-link {
-        min-height: 48px;
-        touch-action: manipulation;
-        transition: color .16s ease, transform .09s ease;
-    }
-    .mobile-bottom-nav-link:active { transform: scale(.97); }
-    .mobile-bottom-nav-link.is-pending { color: #17191b; }
-    .mobile-nav-active-indicator {
-        transition: transform .18s cubic-bezier(.22, 1, .36, 1);
-        will-change: auto;
-    }
+    html[data-theme="dark"] .mobile-topbar { background: #222728; border-color: #34383e; }
+    html[data-theme="dark"] .rupio-logo-mobile { filter: invert(1); }
+    html[data-theme="dark"] .mobile-bottom-nav { background: rgba(34,39,40,.96); border-color: #40464a; }
+    html[data-theme="dark"] .mobile-nav-active-indicator { background: #34383e; border-color: #484f53; }
+    html[data-theme="dark"] .mobile-bottom-nav-link { color: #b9bec3; }
+    html[data-theme="dark"] .mobile-bottom-nav-link:is(.is-active, .is-pending) { color: #fff; }
 }
 
 @media (max-width: 820px) {
